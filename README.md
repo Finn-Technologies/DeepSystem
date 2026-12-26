@@ -25,3 +25,15 @@ Exportable as `DeepSystem` by updating the `finn-ui` and `finn-session-client` p
 cargo test -p finn-deepsystem
 cargo run -p finn-deepsystem
 ```
+
+## Harness V3 and benchmark study
+
+The current DeepSystem harness V3, its source snapshots, benchmark suites, raw results,
+documentation and generated index page are in [`harness/`](harness/README.md).
+
+- Version comparison: `harness/docs/VERSIONS.md`
+- Benchmark method and results: `harness/docs/BENCHMARK.md`
+- Generated report page: `harness/report/index.html`
+Unreleased V3 source snapshots live under `harness/versions/`; `personality-v3/` is the current
+version to port into the Rust rewrite. The Rust client in this repository is the base the rewrite
+was started on.

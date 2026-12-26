@@ -1,0 +1,10 @@
+[tools_v2] tool_snapshot_active 17763ms
+[tools_v2] tool_snapshot_overview 41044ms
+[tools_v2] tool_focus_valid 10627ms
+[tools_v2] tool_focus_invalid 13143ms
+[tools_v2] tool_open_notes 4363ms
+[tools_v2] tool_open_settings 26429ms
+[tools_v2] tool_set_dark 11295ms
+[tools_v2] tool_calc 9571ms
+[tools_v2] tool_double 16557ms
+[tools_v2] tool_no_overuse 4058ms

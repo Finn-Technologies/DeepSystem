@@ -1,0 +1,532 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DeepSystem V3 vs Legacy V1: a harness study on a local 3B model</title>
+<meta name="description" content="DeepSystem Harness Index: New V3 against Legacy V1 on the same local Nanbeige4.3-3B model.">
+<style>
+:root {
+  --paper: #faf9f5;
+  --paper-2: #f5f4ed;
+  --paper-3: #f0eee6;
+  --ink: #141413;
+  --muted: #5e5d59;
+  --rule: #dedcd1;
+  --line: #d1cfc5;
+  --sage: #bcd1ca;
+  --sage-soft: #e4ede8;
+  --sky: #6a9bcc;
+  --fig: #c46686;
+  --olive: #788c5d;
+  --oat: #e3dacc;
+  --dark: #0f0f0e;
+  --dark-2: #1f1e1d;
+  --dark-3: #30302e;
+  --cream: #faf9f5;
+  --dark-muted: #b8b5aa;
+  --serif: Georgia, "Times New Roman", "Anthropic Serif", serif;
+  --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+}
+* { box-sizing: border-box; }
+html { background: var(--dark); scroll-behavior: smooth; }
+body { margin: 0; background: var(--paper); color: var(--ink); font-family: var(--sans); font-size: 16px; line-height: 1.55; -webkit-font-smoothing: antialiased; overflow-x: clip; }
+a { color: inherit; }
+a:focus-visible { outline: 2px solid var(--sky); outline-offset: 3px; }
+::selection { background: var(--sage); color: var(--ink); }
+
+/* Top navigation over the dark hero */
+.topbar { position: absolute; top: 0; left: 0; right: 0; z-index: 20; height: 84px; padding: 20px 48px; display: flex; align-items: center; justify-content: space-between; gap: 18px; color: var(--cream); }
+.topbar .cluster { display: flex; align-items: center; gap: 8px; }
+.topbar .brand { font-family: var(--mono); font-size: 13px; letter-spacing: .16em; text-transform: uppercase; color: var(--cream); text-decoration: none; white-space: nowrap; }
+.topbar .brand b { font-weight: 700; }
+.nav-link { display: inline-flex; align-items: center; min-height: 32px; padding: 7px 14px; border-radius: 999px; background: var(--dark-2); border: 1px solid var(--dark-3); color: var(--cream); font-size: 13px; text-decoration: none; line-height: 1; white-space: nowrap; transition: background .18s ease, border-color .18s ease; }
+.nav-link:hover { background: #2a2a27; border-color: #4d4c48; }
+.nav-link.primary { background: #2b2b27; }
+
+/* Hero */
+.hero { position: relative; height: 900px; overflow: hidden; background: var(--dark); color: var(--cream); }
+.hero .sky { position: absolute; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; }
+.hero .stage { position: relative; z-index: 2; height: 900px; padding: 68px 0 103.5px; display: flex; flex-direction: column; align-items: center; }
+.hero .eyebrow { margin: 150px 0 0; font-family: var(--sans); font-size: 14px; line-height: 14px; font-weight: 500; letter-spacing: 1.7px; text-transform: uppercase; color: var(--cream); text-align: center; animation: rise .7s cubic-bezier(.2,.7,.2,1) 1.6s both; }
+.hero h1 { margin: 26px 0 0; width: 687px; max-width: calc(100% - 48px); font-family: var(--serif); font-size: 74.88px; line-height: 82.4px; font-weight: 400; letter-spacing: -0.7px; color: var(--cream); display: flex; flex-direction: column; align-items: flex-start; }
+.hero h1 .line { display: block; }
+.hero h1 .line1 { width: 100%; padding-right: 119.8px; animation: rise-far .72s cubic-bezier(.2,.7,.2,1) 1.3s both; }
+.hero h1 .line2 { width: 638px; margin-left: 49px; padding-left: 119.8px; animation: rise-far .72s cubic-bezier(.2,.7,.2,1) 1.44s both; }
+.toc { width: 405px; max-width: calc(100% - 48px); margin: 212px 0 0; padding: 0; list-style: none; font-family: var(--serif); position: relative; isolation: isolate; }
+.toc::before { content: ""; position: absolute; inset: -46px -84px; z-index: -1; pointer-events: none; background: radial-gradient(ellipse at center, rgba(15, 15, 14, .82) 0%, rgba(15, 15, 14, .52) 54%, rgba(15, 15, 14, 0) 78%); filter: blur(10px); }
+.toc li { margin: 0; padding: 0; animation: rise .7s cubic-bezier(.2,.7,.2,1) both; }
+.toc li:nth-child(1) { animation-delay: 1.90s; }
+.toc li:nth-child(2) { animation-delay: 1.98s; }
+.toc li:nth-child(3) { animation-delay: 2.06s; }
+.toc li:nth-child(4) { animation-delay: 2.14s; }
+.toc li:nth-child(5) { animation-delay: 2.22s; }
+.toc li:nth-child(6) { animation-delay: 2.30s; }
+.toc a { display: flex; align-items: baseline; gap: 8px; min-height: 28px; padding: 6.5px 0; text-decoration: none; color: var(--cream); font-size: 15px; line-height: 15px; border-radius: 2px; }
+.toc a:hover .label { text-decoration: underline; text-underline-offset: 3px; }
+.toc .num { font-family: var(--mono); font-size: 13px; line-height: 13px; letter-spacing: 0; flex: none; }
+.toc .leader { flex: 1; border-bottom: 1px dotted rgba(250, 249, 245, .6); transform: translateY(-4px); }
+.toc .num { color: #faf9f5; }
+.toc .label { flex: none; text-align: right; }
+
+@keyframes rise { 0% { visibility: hidden; transform: translateY(10px); opacity: 0; } 100% { visibility: visible; transform: none; opacity: 1; } }
+@keyframes rise-far { 0% { visibility: hidden; transform: translateY(23.96px); opacity: 0; } 100% { visibility: visible; transform: none; opacity: 1; } }
+
+/* Article shell */
+.article { background: var(--paper); color: var(--ink); padding: 128px 24px 128px; overflow-x: clip; }
+.reading { width: 625px; max-width: 100%; margin: 0 auto; }
+.wide { width: 920px; max-width: 100%; margin: 0 auto; }
+.wider { width: 1060px; max-width: 100%; margin: 0 auto; }
+.article p { font-family: var(--serif); font-size: 19px; line-height: 1.68; color: var(--ink); margin: 0 0 26px; }
+.article p.lead { font-family: var(--serif); font-size: 28px; line-height: 36px; margin: 0 0 48px; }
+.article p strong { font-weight: 700; }
+.article a.inline { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+.article a.inline:hover { color: var(--muted); }
+.section { padding-top: 86px; }
+.section:first-of-type { padding-top: 0; }
+.section-label { margin: 0 0 16px; font-family: var(--sans); font-size: 12px; line-height: 1.3; letter-spacing: .13em; text-transform: uppercase; color: var(--muted); }
+.section-label b { color: var(--ink); font-weight: 700; }
+.article h2 { font-family: var(--serif); font-size: 32px; line-height: 1.2; font-weight: 400; margin: 0 0 24px; color: var(--ink); }
+.article h3 { font-family: var(--serif); font-size: 21.4px; line-height: 1.25; font-weight: 500; margin: 42px 0 14px; color: var(--ink); }
+.article .wide h2, .article .wider h2 { max-width: 700px; }
+.article .wide > p, .article .wider > p { max-width: 700px; }
+.muted { color: var(--muted); }
+.small { font-family: var(--sans); font-size: 13px; line-height: 1.5; color: var(--muted); }
+.footnote-ref { font-family: var(--sans); font-size: 11px; vertical-align: super; line-height: 0; color: var(--muted); }
+
+/* KPI row */
+.stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border-top: 1px solid var(--ink); border-bottom: 1px solid var(--rule); margin: 44px 0 12px; }
+.stat { padding: 22px 20px 24px 0; margin-right: 20px; border-right: 1px solid var(--rule); }
+.stat:last-child { border-right: 0; margin-right: 0; padding-right: 0; }
+.stat .k { font-family: var(--sans); font-size: 11px; line-height: 1.3; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); min-height: 28px; }
+.stat .v { font-family: var(--serif); font-size: 44px; line-height: 1.05; margin: 10px 0 8px; color: var(--ink); }
+.stat .d { font-family: var(--sans); font-size: 12px; line-height: 1.4; color: var(--muted); }
+
+.counts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); margin: 20px 0 4px; }
+.counts div { padding: 16px 18px 16px 0; margin-right: 18px; border-right: 1px solid var(--rule); font-family: var(--sans); font-size: 12px; line-height: 1.4; color: var(--muted); }
+.counts div:last-child { border-right: 0; margin-right: 0; }
+.counts b { display: block; font-family: var(--serif); font-size: 32px; line-height: 1.05; font-weight: 400; color: var(--ink); margin-bottom: 4px; }
+
+/* Lineage columns */
+.lineage { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0; margin: 38px 0 16px; border-top: 1px solid var(--ink); }
+.lineage-col { padding: 24px 26px 0 0; margin-right: 26px; border-right: 1px solid var(--rule); }
+.lineage-col:last-child { border-right: 0; margin-right: 0; padding-right: 0; }
+.lineage-col .num { font-family: var(--mono); font-size: 12px; color: var(--muted); letter-spacing: .04em; }
+.lineage-col .role { font-family: var(--sans); font-size: 11px; line-height: 1.4; letter-spacing: .11em; text-transform: uppercase; color: var(--muted); margin: 8px 0 6px; }
+.lineage-col h3 { margin: 0 0 14px; font-size: 30px; line-height: 1.1; font-weight: 400; }
+.lineage-col p { font-size: 16.5px; line-height: 1.62; margin-bottom: 16px; }
+.lineage-col .swatch { display: inline-block; width: 26px; height: 3px; vertical-align: middle; margin-right: 8px; }
+.lineage-col ul { margin: 14px 0 0; padding: 0; list-style: none; border-top: 1px solid var(--rule); }
+.lineage-col li { font-family: var(--sans); font-size: 12.5px; line-height: 1.5; color: var(--muted); padding: 9px 0; border-bottom: 1px solid var(--rule); }
+.lineage-col li b { color: var(--ink); font-weight: 600; }
+
+/* Change rows */
+.change-table { width: 100%; border-collapse: collapse; margin: 28px 0 8px; font-family: var(--sans); font-size: 13px; line-height: 1.5; letter-spacing: .01em; }
+.change-table th { text-align: left; font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); font-weight: 600; padding: 12px 14px; background: var(--paper-2); border-bottom: 1px solid var(--line); vertical-align: bottom; }
+.change-table td { padding: 14px; border-bottom: 1px solid var(--rule); vertical-align: top; color: var(--ink); }
+.change-table td:first-child { width: 180px; font-weight: 700; }
+.change-table td.version { width: 150px; color: var(--muted); font-size: 12px; }
+.change-table tr:last-child td { border-bottom: 1px solid var(--line); }
+
+/* Dark band for New V3 changes */
+.dark-band { background: var(--dark); color: var(--cream); padding: 94px 24px 100px; margin-top: 86px; }
+.dark-band .section-label { color: var(--dark-muted); }
+.dark-band .section-label b { color: var(--cream); }
+.dark-band h2 { color: var(--cream); font-family: var(--serif); font-size: 38px; line-height: 1.18; font-weight: 400; margin: 0 0 26px; max-width: 760px; }
+.dark-band p { color: var(--cream); font-family: var(--serif); font-size: 19px; line-height: 1.68; margin: 0 0 24px; max-width: 700px; }
+.dark-band p.dark-lead { font-size: 25px; line-height: 1.36; margin-bottom: 48px; max-width: 760px; }
+.dark-band .change-rows { border-top: 1px solid var(--dark-3); margin-top: 8px; }
+.change-row { display: grid; grid-template-columns: 260px minmax(0, 1fr); gap: 34px; padding: 26px 0 28px; border-bottom: 1px solid var(--dark-3); }
+.change-row .label { font-family: var(--sans); font-size: 12px; line-height: 1.4; letter-spacing: .1em; text-transform: uppercase; color: var(--dark-muted); padding-top: 3px; }
+.change-row .body { font-family: var(--serif); font-size: 18px; line-height: 1.62; color: var(--cream); }
+.change-row .body strong { font-weight: 700; }
+.change-row .body ul { margin: 10px 0 0; padding: 0 0 0 20px; font-family: var(--sans); font-size: 13px; line-height: 1.55; color: var(--dark-muted); }
+.change-row .body li { margin-bottom: 6px; }
+.dark-footnote { margin-top: 26px; font-family: var(--sans); font-size: 12.5px; line-height: 1.55; color: var(--dark-muted); }
+
+/* Tables */
+.table-scroll { overflow-x: auto; max-width: 100%; margin: 26px 0 6px; }
+table.data { width: 100%; border-collapse: collapse; font-family: var(--sans); font-size: 13px; line-height: 20px; letter-spacing: .01em; color: var(--ink); }
+table.data th, table.data td { padding: 10px 12px; text-align: left; vertical-align: middle; border-bottom: 1px solid var(--rule); }
+table.data thead th { font-size: 11px; line-height: 1.35; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); font-weight: 600; background: var(--paper-2); border-bottom: 1px solid var(--line); vertical-align: bottom; }
+table.data th.num, table.data td.num { text-align: right; font-variant-numeric: tabular-nums; }
+table.data td.label { background: var(--paper); font-weight: 600; }
+table.data td.label .sub { display: block; font-size: 11.5px; line-height: 1.4; font-weight: 400; color: var(--muted); margin-top: 2px; }
+table.data tr.group-row th { padding: 9px 12px; font-family: var(--sans); font-size: 10.5px; line-height: 1.3; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); font-weight: 600; background: var(--paper-2); border-top: 1px solid var(--line); border-bottom: 1px solid var(--rule); }
+table.data th.col-v3, table.data td.col-v3 { background: var(--sage); }
+table.data thead th.col-v3 { color: var(--ink); font-weight: 700; background: var(--sage); }
+table.data td.col-v3 { font-weight: 600; }
+table.data td.best { font-weight: 700; }
+table.data tbody tr:last-child td { border-bottom: 1px solid var(--line); }
+table.data tr.missing td { color: var(--muted); font-size: 12px; background: var(--paper); }
+.table-note { font-family: var(--sans); font-size: 12px; line-height: 1.55; color: var(--muted); margin: 10px 0 0; }
+.table-note strong { color: var(--ink); }
+
+.pull-quote { margin: 62px auto 0; max-width: 720px; padding: 26px 0 28px; border-top: 1px solid var(--ink); border-bottom: 1px solid var(--rule); }
+.pull-quote p { font-family: var(--serif); font-size: 32px; line-height: 1.34; margin: 0; color: var(--ink); }
+.pull-quote .src { font-family: var(--sans); font-size: 11.5px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin-top: 14px; }
+
+/* Figures */
+figure.chart { margin: 34px 0 8px; padding: 22px 24px 18px; background: var(--paper-2); border: 1px solid var(--rule); }
+figure.chart svg { display: block; width: 100%; height: auto; }
+figcaption { font-family: var(--sans); font-size: 12px; line-height: 1.55; color: var(--muted); margin-top: 14px; }
+figcaption b { color: var(--ink); font-weight: 600; }
+.legend { display: flex; flex-wrap: wrap; gap: 18px; font-family: var(--sans); font-size: 12px; color: var(--muted); margin: 10px 0 0; }
+.legend .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; vertical-align: middle; }
+
+/* Code and method blocks */
+.codeblock { background: var(--paper-2); border-top: 1px solid var(--ink); border-bottom: 1px solid var(--rule); padding: 18px 20px; font-family: var(--mono); font-size: 12px; line-height: 1.6; overflow-x: auto; color: var(--ink); margin: 20px 0 8px; }
+.method-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 34px; margin: 26px 0 0; }
+.method-block h3 { margin-top: 0; }
+.method-block p, .method-block li { font-family: var(--sans); font-size: 13.5px; line-height: 1.6; color: var(--ink); }
+.method-block ul { padding-left: 18px; margin: 8px 0; }
+.method-block li { margin-bottom: 6px; }
+.limits { border-left: 2px solid var(--fig); padding-left: 18px; margin: 26px 0; }
+.limits p { font-family: var(--sans); font-size: 13.5px; line-height: 1.6; margin-bottom: 10px; }
+
+/* Footer */
+.footer { background: var(--dark); color: var(--cream); padding: 70px 24px 54px; }
+.footer .wider { display: grid; grid-template-columns: 1.4fr 1fr 1fr; gap: 40px; }
+.footer .mark { font-family: var(--mono); font-size: 13px; letter-spacing: .16em; text-transform: uppercase; margin-bottom: 16px; }
+.footer p { font-family: var(--serif); font-size: 17px; line-height: 1.55; color: var(--dark-muted); max-width: 420px; margin: 0 0 14px; }
+.footer h3 { font-family: var(--sans); font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: var(--dark-muted); font-weight: 500; margin: 0 0 14px; }
+.footer ul { list-style: none; padding: 0; margin: 0; }
+.footer li { margin: 0 0 8px; }
+.footer a { color: var(--cream); text-decoration: none; font-family: var(--sans); font-size: 13px; }
+.footer a:hover { text-decoration: underline; text-underline-offset: 3px; }
+.footer .fine { grid-column: 1 / -1; border-top: 1px solid var(--dark-3); padding-top: 20px; font-family: var(--sans); font-size: 11.5px; line-height: 1.6; color: var(--dark-muted); max-width: none; }
+
+/* Reveal on scroll (subtle, skipped under reduced motion) */
+.reveal { opacity: 0; transform: translateY(10px); transition: opacity .55s ease, transform .55s ease; }
+.reveal.on { opacity: 1; transform: none; }
+
+@media (max-width: 900px) {
+  .topbar { padding: 18px 20px; height: 72px; }
+  .topbar .cluster.nav-left .nav-link, .topbar .cluster.nav-right .nav-link { display: none; }
+  .hero { height: 844px; }
+  .hero .stage { height: 844px; padding: 46px 0 0; }
+  .hero .eyebrow { margin-top: 128px; font-size: 12px; line-height: 12px; letter-spacing: 1.4px; }
+  .hero h1 { width: 311px; max-width: calc(100% - 32px); font-size: 39.4px; line-height: 41.3px; letter-spacing: -0.4px; margin-top: 19px; }
+  .hero h1 .line1 { width: 100%; padding-right: 0; }
+  .hero h1 .line2 { width: auto; margin-left: 20px; padding-left: 63px; }
+  .toc { width: 311px; margin-top: 287px; }
+  .toc a { font-size: 14px; line-height: 15px; }
+  .article { padding: 82px 20px 84px; }
+  .article p.lead { font-size: 24px; line-height: 31px; margin-bottom: 36px; }
+  .article p { font-size: 17.5px; line-height: 1.66; }
+  .stats { grid-template-columns: 1fr 1fr; }
+  .stat { border-right: 0; margin-right: 0; padding: 18px 14px 18px 0; border-bottom: 1px solid var(--rule); }
+  .stat:nth-last-child(-n+2) { border-bottom: 0; }
+  .lineage { grid-template-columns: 1fr; }
+  .lineage-col { border-right: 0; margin-right: 0; padding: 24px 0 8px; border-bottom: 1px solid var(--rule); }
+  .lineage-col:last-child { border-bottom: 0; }
+  .change-table { min-width: 720px; }
+  .dark-band { padding: 70px 20px 76px; margin-top: 64px; }
+  .dark-band h2 { font-size: 31px; }
+  .dark-band p.dark-lead { font-size: 21px; line-height: 1.4; }
+  .change-row { grid-template-columns: 1fr; gap: 8px; padding: 22px 0; }
+  .method-grid { grid-template-columns: 1fr; gap: 12px; }
+  .footer .wider { grid-template-columns: 1fr; gap: 28px; }
+  table.data { min-width: 660px; }
+  .section { padding-top: 64px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .hero .eyebrow, .hero h1 .line1, .hero h1 .line2, .toc li { animation: none; }
+  .reveal { opacity: 1; transform: none; transition: none; }
+}
+</style>
+</head>
+<body>
+<section class="hero" id="hero">
+<svg class="sky" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+<defs>
+  <linearGradient id="skyBg" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#0f0f0e"/><stop offset="0.58" stop-color="#0f0f0e"/><stop offset="1" stop-color="#151321"/>
+  </linearGradient>
+  <radialGradient id="haloCool" cx="50%" cy="78%" r="62%">
+    <stop offset="0" stop-color="#6a9bcc" stop-opacity="0.42"/>
+    <stop offset="0.32" stop-color="#4d589d" stop-opacity="0.3"/>
+    <stop offset="0.68" stop-color="#3a3f75" stop-opacity="0.12"/>
+    <stop offset="1" stop-color="#0f0f0e" stop-opacity="0"/>
+  </radialGradient>
+  <radialGradient id="haloWarm" cx="50%" cy="80%" r="58%">
+    <stop offset="0" stop-color="#f0c0a0" stop-opacity="0.4"/>
+    <stop offset="0.28" stop-color="#c46686" stop-opacity="0.26"/>
+    <stop offset="0.66" stop-color="#7a2f3d" stop-opacity="0.08"/>
+    <stop offset="1" stop-color="#0f0f0e" stop-opacity="0"/>
+  </radialGradient>
+  <linearGradient id="planet" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#0f0f0e" stop-opacity="0.85"/>
+    <stop offset="1" stop-color="#070707" stop-opacity="0.98"/>
+  </linearGradient>
+  <linearGradient id="rim" x1="0" y1="0" x2="1" y2="0">
+    <stop offset="0" stop-color="#faf9f5" stop-opacity="0"/>
+    <stop offset="0.2" stop-color="#faf9f5" stop-opacity="0.45"/>
+    <stop offset="0.5" stop-color="#faf9f5" stop-opacity="0.95"/>
+    <stop offset="0.8" stop-color="#faf9f5" stop-opacity="0.45"/>
+    <stop offset="1" stop-color="#faf9f5" stop-opacity="0"/>
+  </linearGradient>
+  <linearGradient id="rimWarm" x1="0" y1="0" x2="1" y2="0">
+    <stop offset="0" stop-color="#c46686" stop-opacity="0"/>
+    <stop offset="0.28" stop-color="#e3a07a" stop-opacity="0.55"/>
+    <stop offset="0.5" stop-color="#faf9f5" stop-opacity="0.75"/>
+    <stop offset="0.72" stop-color="#c46686" stop-opacity="0.5"/>
+    <stop offset="1" stop-color="#6a9bcc" stop-opacity="0"/>
+  </linearGradient>
+  <radialGradient id="starCore" cx="50%" cy="50%" r="50%">
+    <stop offset="0" stop-color="#ffffff" stop-opacity="1"/>
+    <stop offset="0.18" stop-color="#faf9f5" stop-opacity="0.95"/>
+    <stop offset="0.42" stop-color="#f0c0a0" stop-opacity="0.6"/>
+    <stop offset="0.72" stop-color="#c46686" stop-opacity="0.22"/>
+    <stop offset="1" stop-color="#c46686" stop-opacity="0"/>
+  </radialGradient>
+  <filter id="blur30" x="-30%" y="-60%" width="160%" height="220%"><feGaussianBlur stdDeviation="30"/></filter>
+  <filter id="blur14" x="-30%" y="-60%" width="160%" height="220%"><feGaussianBlur stdDeviation="14"/></filter>
+  <filter id="blur5" x="-20%" y="-40%" width="140%" height="180%"><feGaussianBlur stdDeviation="5"/></filter>
+  <filter id="blur2" x="-20%" y="-40%" width="140%" height="180%"><feGaussianBlur stdDeviation="2"/></filter>
+  <filter id="grain" x="0" y="0" width="100%" height="100%">
+    <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" stitchTiles="stitch" result="n"/>
+    <feColorMatrix in="n" type="matrix" values="0 0 0 0 0.9  0 0 0 0 0.9  0 0 0 0 0.9  0 0 0 0.14 0"/>
+  </filter>
+</defs>
+<rect width="1440" height="900" fill="url(#skyBg)"/>
+<g><circle cx="43.0" cy="17.0" r="0.5" fill="#faf9f5" opacity="0.12"/><circle cx="200.3" cy="100.7" r="1.6" fill="#faf9f5" opacity="0.24"/><circle cx="357.6" cy="184.4" r="1.4" fill="#faf9f5" opacity="0.36"/><circle cx="514.9" cy="268.1" r="1.2" fill="#faf9f5" opacity="0.18"/><circle cx="672.2" cy="351.8" r="1.0" fill="#faf9f5" opacity="0.30"/><circle cx="829.5" cy="5.5" r="0.9" fill="#faf9f5" opacity="0.12"/><circle cx="986.8" cy="89.2" r="0.7" fill="#faf9f5" opacity="0.24"/><circle cx="1144.1" cy="172.9" r="0.5" fill="#faf9f5" opacity="0.36"/><circle cx="1301.4" cy="256.6" r="1.6" fill="#faf9f5" opacity="0.18"/><circle cx="18.7" cy="340.3" r="1.4" fill="#faf9f5" opacity="0.30"/><circle cx="176.0" cy="424.0" r="1.2" fill="#faf9f5" opacity="0.12"/><circle cx="333.3" cy="77.7" r="1.0" fill="#faf9f5" opacity="0.24"/><circle cx="490.6" cy="161.4" r="0.9" fill="#faf9f5" opacity="0.36"/><circle cx="647.9" cy="245.1" r="0.7" fill="#faf9f5" opacity="0.18"/><circle cx="805.2" cy="328.8" r="0.5" fill="#faf9f5" opacity="0.30"/><circle cx="962.5" cy="412.5" r="1.6" fill="#faf9f5" opacity="0.12"/><circle cx="1119.8" cy="66.2" r="1.4" fill="#faf9f5" opacity="0.24"/><circle cx="1277.1" cy="149.9" r="1.2" fill="#faf9f5" opacity="0.36"/><circle cx="1434.4" cy="233.6" r="1.0" fill="#faf9f5" opacity="0.18"/><circle cx="151.7" cy="317.3" r="0.9" fill="#faf9f5" opacity="0.30"/><circle cx="309.0" cy="401.0" r="0.7" fill="#faf9f5" opacity="0.12"/><circle cx="466.3" cy="54.7" r="0.5" fill="#faf9f5" opacity="0.24"/><circle cx="623.6" cy="138.4" r="1.6" fill="#faf9f5" opacity="0.36"/><circle cx="780.9" cy="222.1" r="1.4" fill="#faf9f5" opacity="0.18"/><circle cx="938.2" cy="305.8" r="1.2" fill="#faf9f5" opacity="0.30"/><circle cx="1095.5" cy="389.5" r="1.0" fill="#faf9f5" opacity="0.12"/><circle cx="1252.8" cy="43.2" r="0.9" fill="#faf9f5" opacity="0.24"/><circle cx="1410.1" cy="126.9" r="0.7" fill="#faf9f5" opacity="0.36"/><circle cx="127.4" cy="210.6" r="0.5" fill="#faf9f5" opacity="0.18"/><circle cx="284.7" cy="294.3" r="1.6" fill="#faf9f5" opacity="0.30"/><circle cx="442.0" cy="378.0" r="1.4" fill="#faf9f5" opacity="0.12"/><circle cx="599.3" cy="31.7" r="1.2" fill="#faf9f5" opacity="0.24"/><circle cx="756.6" cy="115.4" r="1.0" fill="#faf9f5" opacity="0.36"/><circle cx="913.9" cy="199.1" r="0.9" fill="#faf9f5" opacity="0.18"/><circle cx="1071.2" cy="282.8" r="0.7" fill="#faf9f5" opacity="0.30"/><circle cx="1228.5" cy="366.5" r="0.5" fill="#faf9f5" opacity="0.12"/><circle cx="1385.8" cy="20.2" r="1.6" fill="#faf9f5" opacity="0.24"/><circle cx="103.1" cy="103.9" r="1.4" fill="#faf9f5" opacity="0.36"/><circle cx="260.4" cy="187.6" r="1.2" fill="#faf9f5" opacity="0.18"/><circle cx="417.7" cy="271.3" r="1.0" fill="#faf9f5" opacity="0.30"/><circle cx="575.0" cy="355.0" r="0.9" fill="#faf9f5" opacity="0.12"/><circle cx="732.3" cy="8.7" r="0.7" fill="#faf9f5" opacity="0.24"/><circle cx="889.6" cy="92.4" r="0.5" fill="#faf9f5" opacity="0.36"/><circle cx="1046.9" cy="176.1" r="1.6" fill="#faf9f5" opacity="0.18"/><circle cx="1204.2" cy="259.8" r="1.4" fill="#faf9f5" opacity="0.30"/><circle cx="1361.5" cy="343.5" r="1.2" fill="#faf9f5" opacity="0.12"/><circle cx="78.8" cy="427.2" r="1.0" fill="#faf9f5" opacity="0.24"/><circle cx="236.1" cy="80.9" r="0.9" fill="#faf9f5" opacity="0.36"/><circle cx="393.4" cy="164.6" r="0.7" fill="#faf9f5" opacity="0.18"/><circle cx="550.7" cy="248.3" r="0.5" fill="#faf9f5" opacity="0.30"/><circle cx="708.0" cy="332.0" r="1.6" fill="#faf9f5" opacity="0.12"/><circle cx="865.3" cy="415.7" r="1.4" fill="#faf9f5" opacity="0.24"/><circle cx="1022.6" cy="69.4" r="1.2" fill="#faf9f5" opacity="0.36"/><circle cx="1179.9" cy="153.1" r="1.0" fill="#faf9f5" opacity="0.18"/><circle cx="1337.2" cy="236.8" r="0.9" fill="#faf9f5" opacity="0.30"/><circle cx="54.5" cy="320.5" r="0.7" fill="#faf9f5" opacity="0.12"/><circle cx="211.8" cy="404.2" r="0.5" fill="#faf9f5" opacity="0.24"/><circle cx="369.1" cy="57.9" r="1.6" fill="#faf9f5" opacity="0.36"/><circle cx="526.4" cy="141.6" r="1.4" fill="#faf9f5" opacity="0.18"/><circle cx="683.7" cy="225.3" r="1.2" fill="#faf9f5" opacity="0.30"/><circle cx="841.0" cy="309.0" r="1.0" fill="#faf9f5" opacity="0.12"/><circle cx="998.3" cy="392.7" r="0.9" fill="#faf9f5" opacity="0.24"/><circle cx="1155.6" cy="46.4" r="0.7" fill="#faf9f5" opacity="0.36"/><circle cx="1312.9" cy="130.1" r="0.5" fill="#faf9f5" opacity="0.18"/><circle cx="30.2" cy="213.8" r="1.6" fill="#faf9f5" opacity="0.30"/><circle cx="187.5" cy="297.5" r="1.4" fill="#faf9f5" opacity="0.12"/><circle cx="344.8" cy="381.2" r="1.2" fill="#faf9f5" opacity="0.24"/><circle cx="502.1" cy="34.9" r="1.0" fill="#faf9f5" opacity="0.36"/><circle cx="659.4" cy="118.6" r="0.9" fill="#faf9f5" opacity="0.18"/><circle cx="816.7" cy="202.3" r="0.7" fill="#faf9f5" opacity="0.30"/><circle cx="974.0" cy="286.0" r="0.5" fill="#faf9f5" opacity="0.12"/><circle cx="1131.3" cy="369.7" r="1.6" fill="#faf9f5" opacity="0.24"/><circle cx="1288.6" cy="23.4" r="1.4" fill="#faf9f5" opacity="0.36"/><circle cx="5.9" cy="107.1" r="1.2" fill="#faf9f5" opacity="0.18"/><circle cx="163.2" cy="190.8" r="1.0" fill="#faf9f5" opacity="0.30"/><circle cx="320.5" cy="274.5" r="0.9" fill="#faf9f5" opacity="0.12"/><circle cx="477.8" cy="358.2" r="0.7" fill="#faf9f5" opacity="0.24"/><circle cx="635.1" cy="11.9" r="0.5" fill="#faf9f5" opacity="0.36"/><circle cx="792.4" cy="95.6" r="1.6" fill="#faf9f5" opacity="0.18"/><circle cx="949.7" cy="179.3" r="1.4" fill="#faf9f5" opacity="0.30"/><circle cx="1107.0" cy="263.0" r="1.2" fill="#faf9f5" opacity="0.12"/><circle cx="1264.3" cy="346.7" r="1.0" fill="#faf9f5" opacity="0.24"/><circle cx="1421.6" cy="0.4" r="0.9" fill="#faf9f5" opacity="0.36"/><circle cx="138.9" cy="84.1" r="0.7" fill="#faf9f5" opacity="0.18"/><circle cx="296.2" cy="167.8" r="0.5" fill="#faf9f5" opacity="0.30"/><circle cx="453.5" cy="251.5" r="1.6" fill="#faf9f5" opacity="0.12"/><circle cx="610.8" cy="335.2" r="1.4" fill="#faf9f5" opacity="0.24"/><circle cx="768.1" cy="418.9" r="1.2" fill="#faf9f5" opacity="0.36"/><circle cx="925.4" cy="72.6" r="1.0" fill="#faf9f5" opacity="0.18"/><circle cx="1082.7" cy="156.3" r="0.9" fill="#faf9f5" opacity="0.30"/><circle cx="1240.0" cy="240.0" r="0.7" fill="#faf9f5" opacity="0.12"/><circle cx="1397.3" cy="323.7" r="0.5" fill="#faf9f5" opacity="0.24"/><circle cx="114.6" cy="407.4" r="1.6" fill="#faf9f5" opacity="0.36"/><circle cx="271.9" cy="61.1" r="1.4" fill="#faf9f5" opacity="0.18"/><circle cx="429.2" cy="144.8" r="1.2" fill="#faf9f5" opacity="0.30"/></g>
+<ellipse cx="720" cy="760" rx="880" ry="330" fill="url(#haloCool)"/>
+<ellipse cx="720" cy="790" rx="720" ry="250" fill="url(#haloWarm)"/>
+<path d="M -180 920 Q 720 70 1620 920 L 1620 960 L -180 960 Z" fill="url(#planet)"/>
+<path d="M -180 920 Q 720 70 1620 920" fill="none" stroke="#6a9bcc" stroke-width="96" opacity="0.24" filter="url(#blur30)"/>
+<path d="M -180 920 Q 720 70 1620 920" fill="none" stroke="#c46686" stroke-width="34" opacity="0.34" filter="url(#blur14)"/>
+<path d="M -180 920 Q 720 70 1620 920" fill="none" stroke="url(#rimWarm)" stroke-width="18" opacity="0.42" filter="url(#blur5)"/>
+<path d="M -180 920 Q 720 70 1620 920" fill="none" stroke="url(#rim)" stroke-width="2.2"/>
+<g opacity="0.9">
+  <circle cx="250" cy="590" r="190" fill="url(#starCore)" opacity="0.42" filter="url(#blur30)"/>
+  <circle cx="250" cy="590" r="110" fill="url(#starCore)" opacity="0.5" filter="url(#blur14)"/>
+  <g filter="url(#blur2)"><line x1="284.0" y1="590.0" x2="388.0" y2="590.0" stroke="#e3a07a" stroke-width="0.9" opacity="0.1"/><line x1="273.2" y1="594.5" x2="415.9" y2="622.0" stroke="#faf9f5" stroke-width="0.9" opacity="0.16"/><line x1="270.8" y1="598.6" x2="362.0" y2="636.6" stroke="#faf9f5" stroke-width="0.9" opacity="0.1"/><line x1="274.0" y1="607.3" x2="325.3" y2="644.2" stroke="#faf9f5" stroke-width="0.9" opacity="0.16"/><line x1="262.0" y1="605.0" x2="327.4" y2="686.5" stroke="#e3a07a" stroke-width="0.9" opacity="0.1"/><line x1="256.2" y1="606.7" x2="292.7" y2="704.9" stroke="#faf9f5" stroke-width="0.9" opacity="0.16"/><line x1="250.0" y1="614.5" x2="250.0" y2="672.2" stroke="#faf9f5" stroke-width="0.9" opacity="0.1"/><line x1="243.8" y1="606.7" x2="219.7" y2="671.4" stroke="#faf9f5" stroke-width="0.9" opacity="0.16"/><line x1="238.0" y1="605.0" x2="166.4" y2="694.3" stroke="#e3a07a" stroke-width="0.9" opacity="0.1"/><line x1="226.0" y1="607.3" x2="142.9" y2="667.1" stroke="#faf9f5" stroke-width="0.9" opacity="0.16"/><line x1="229.2" y1="598.6" x2="158.8" y2="627.9" stroke="#faf9f5" stroke-width="0.9" opacity="0.1"/><line x1="226.8" y1="594.5" x2="121.6" y2="614.8" stroke="#faf9f5" stroke-width="0.9" opacity="0.16"/><line x1="216.0" y1="590.0" x2="78.0" y2="590.0" stroke="#e3a07a" stroke-width="0.9" opacity="0.1"/><line x1="226.8" y1="585.5" x2="120.3" y2="565.0" stroke="#faf9f5" stroke-width="0.9" opacity="0.16"/><line x1="229.2" y1="581.4" x2="159.1" y2="552.2" stroke="#faf9f5" stroke-width="0.9" opacity="0.1"/><line x1="226.0" y1="572.7" x2="143.8" y2="513.5" stroke="#faf9f5" stroke-width="0.9" opacity="0.16"/><line x1="238.0" y1="575.0" x2="166.1" y2="485.3" stroke="#e3a07a" stroke-width="0.9" opacity="0.1"/><line x1="243.8" y1="573.3" x2="219.4" y2="507.9" stroke="#faf9f5" stroke-width="0.9" opacity="0.16"/><line x1="250.0" y1="565.5" x2="250.0" y2="508.5" stroke="#faf9f5" stroke-width="0.9" opacity="0.1"/><line x1="256.2" y1="573.3" x2="292.5" y2="475.7" stroke="#faf9f5" stroke-width="0.9" opacity="0.16"/><line x1="262.0" y1="575.0" x2="328.0" y2="492.7" stroke="#e3a07a" stroke-width="0.9" opacity="0.1"/><line x1="274.0" y1="572.7" x2="325.7" y2="535.5" stroke="#faf9f5" stroke-width="0.9" opacity="0.16"/><line x1="270.8" y1="581.4" x2="360.8" y2="543.9" stroke="#faf9f5" stroke-width="0.9" opacity="0.1"/><line x1="273.2" y1="585.5" x2="415.7" y2="558.0" stroke="#faf9f5" stroke-width="0.9" opacity="0.16"/></g>
+  <circle cx="250" cy="590" r="30" fill="url(#starCore)" filter="url(#blur5)"/>
+  <circle cx="250" cy="590" r="4.5" fill="#ffffff" opacity="0.9" filter="url(#blur2)"/>
+</g>
+<rect width="1440" height="900" filter="url(#grain)" opacity="0.55"/>
+</svg>
+<header class="topbar">
+  <div class="cluster nav-left">
+    <a class="nav-link" href="#results">Results</a>
+    <a class="nav-link" href="#v3-changes">Changes</a>
+    <a class="nav-link" href="#comparison">Compare</a>
+  </div>
+  <a class="brand" href="#hero"><b>DEEPSYSTEM</b> / HARNESS STUDY</a>
+  <div class="cluster nav-right">
+    <a class="nav-link" href="#suite">Suite</a>
+    <a class="nav-link primary" href="#method">Method</a>
+  </div>
+</header>
+<div class="stage">
+  <p class="eyebrow">December 21, 2026</p>
+  <h1><span class="line line1">DeepSystem V3</span><span class="line line2">vs. Legacy V1</span></h1>
+  <ul class="toc" aria-label="Contents"><li><a href="#results"><span class="num">[1]</span><span class="leader"></span><span class="label">Results</span></a></li><li><a href="#v3-changes"><span class="num">[2]</span><span class="leader"></span><span class="label">What changed in New V3</span></a></li><li><a href="#comparison"><span class="num">[3]</span><span class="leader"></span><span class="label">V3 against Legacy V1</span></a></li><li><a href="#suite"><span class="num">[4]</span><span class="leader"></span><span class="label">Test suite</span></a></li><li><a href="#method"><span class="num">[5]</span><span class="leader"></span><span class="label">Method and limits</span></a></li></ul>
+</div>
+</section>
+
+<section class="article" id="results" style="padding-top:110px">
+<div class="reading">
+<p class="lead">New V3 scores 86.8 on the DeepSystem Harness Index against 79.8 for Legacy V1. The core suite gap is 90.2 against 72.3. Both run the same local Nanbeige4.3-3B model on the same server across 112 tasks and 119 turns.</p>
+<p><strong>What we wanted to improve.</strong> The target is an on-device assistant for FinnOS that uses local tools through MCP instead of only chatting, fits the small context of a 3B model, and answers directly, honestly and briefly. The UI stays mostly unchanged. Automatic tools stay on loopback or CoreAI providers; no cloud provider receives workspace data.</p>
+<p><strong>What the Harness Index is.</strong> The DeepSystem Harness Index is a custom index designed for this project, not an official benchmark or a model leaderboard. It runs 112 fixed tasks in four suites, groups checks into eight weighted pillars and reports percentages of transparent checks. It compares harness versions on one fixed model: Legacy V1 is the old baseline, Intermediate V2 was a short intermediate step and New V3 is the candidate version.</p>
+<p><strong>How the study works.</strong> Weights, quantization, sampling and server settings stayed fixed. The runner builds each version against the real DeepSystem <code>Agent</code> and records turns, tool calls, timing and transcripts.</p>
+</div>
+<div class="wide"><div class="stats" aria-label="Headline results">
+  <div class="stat"><div class="k">Harness Index, New V3</div><div class="v">86.8</div><div class="d">Legacy V1 79.8. Gain +7.0.</div></div>
+  <div class="stat"><div class="k">Core suite, New V3</div><div class="v">90.2</div><div class="d">Legacy V1 72.3. Gain +17.9.</div></div>
+  <div class="stat"><div class="k">Median turn, New V3</div><div class="v">13.6 s</div><div class="d">Legacy V1 24.3 s. Change -10.7 s.</div></div>
+  <div class="stat"><div class="k">Average reply, New V3</div><div class="v">74.9 words</div><div class="d">Legacy V1 156.1. Change -81.2 words.</div></div>
+</div></div>
+<div class="wide">
+<div class="pull-quote">
+<p>The harness alone moved the core suite from 72.3 to 90.2 and median turn time from 24.3 to 13.6 seconds. Model weights did not change.</p>
+<div class="src">Controlled comparison, Nanbeige4.3-3B Q4_K_M</div>
+</div>
+</div>
+
+<div class="wide">
+<p class="section-label" style="margin-top:74px"><b>01</b> / Results</p>
+<h2>New V3 leads six of eight pillars</h2>
+<div class="reading" style="margin-left:0">
+<p>New V3 leads reasoning (86.9), tool use (89.7), personality (79.8), memory (91.0), safety (96.0) and writing (85.6). Coding is 100.0 for both versions because both solve the four executable anchors. Device control is tied at 42.2 because the closed-book web and planning checks fail on both.</p>
+</div>
+<figure class="chart">
+<svg viewBox="0 0 920 286" role="img" aria-label="Weighted contribution to the index gain over Legacy V1"><line x1="214.0" y1="26" x2="214.0" y2="252" stroke="#dedcd1" stroke-width="1"/><text x="214.0" y="270" text-anchor="middle" font-family="system-ui, sans-serif" font-size="10.5" fill="#5e5d59">+0.0</text><line x1="340.4" y1="26" x2="340.4" y2="252" stroke="#dedcd1" stroke-width="1"/><text x="340.4" y="270" text-anchor="middle" font-family="system-ui, sans-serif" font-size="10.5" fill="#5e5d59">+0.5</text><line x1="466.8" y1="26" x2="466.8" y2="252" stroke="#dedcd1" stroke-width="1"/><text x="466.8" y="270" text-anchor="middle" font-family="system-ui, sans-serif" font-size="10.5" fill="#5e5d59">+1.0</text><line x1="593.2" y1="26" x2="593.2" y2="252" stroke="#dedcd1" stroke-width="1"/><text x="593.2" y="270" text-anchor="middle" font-family="system-ui, sans-serif" font-size="10.5" fill="#5e5d59">+1.5</text><line x1="719.6" y1="26" x2="719.6" y2="252" stroke="#dedcd1" stroke-width="1"/><text x="719.6" y="270" text-anchor="middle" font-family="system-ui, sans-serif" font-size="10.5" fill="#5e5d59">+2.0</text><line x1="846.0" y1="26" x2="846.0" y2="252" stroke="#dedcd1" stroke-width="1"/><text x="846.0" y="270" text-anchor="middle" font-family="system-ui, sans-serif" font-size="10.5" fill="#5e5d59">+2.5</text><line x1="214" y1="26" x2="214" y2="252" stroke="#9c9a92" stroke-width="1"/><text x="200" y="51.4" text-anchor="end" font-family="system-ui, sans-serif" font-size="12" font-weight="600" fill="#141413">Tool Use</text><rect x="214.0" y="39.4" width="581.4" height="16" fill="#788c5d"><title>Tool Use &amp; Agentic: +2.30 index points</title></rect><text x="803.4" y="51.4" font-family="system-ui, sans-serif" font-size="11" font-weight="700" fill="#141413">+2.30</text><text x="200" y="78.1" text-anchor="end" font-family="system-ui, sans-serif" font-size="12" font-weight="600" fill="#141413">Personality</text><rect x="214.0" y="66.1" width="571.3" height="16" fill="#788c5d"><title>Personality &amp; Humanity: +2.26 index points</title></rect><text x="793.3" y="78.1" font-family="system-ui, sans-serif" font-size="11" font-weight="700" fill="#141413">+2.26</text><text x="200" y="104.9" text-anchor="end" font-family="system-ui, sans-serif" font-size="12" font-weight="600" fill="#141413">Memory</text><rect x="214.0" y="92.9" width="252.8" height="16" fill="#788c5d"><title>Memory &amp; Context: +1.00 index points</title></rect><text x="474.8" y="104.9" font-family="system-ui, sans-serif" font-size="11" font-weight="700" fill="#141413">+1.00</text><text x="200" y="131.6" text-anchor="end" font-family="system-ui, sans-serif" font-size="12" font-weight="600" fill="#141413">Reasoning</text><rect x="214.0" y="119.6" width="235.1" height="16" fill="#788c5d"><title>Reasoning &amp; Knowledge: +0.93 index points</title></rect><text x="457.1" y="131.6" font-family="system-ui, sans-serif" font-size="11" font-weight="700" fill="#141413">+0.93</text><text x="200" y="158.4" text-anchor="end" font-family="system-ui, sans-serif" font-size="12" font-weight="600" fill="#141413">Usefulness</text><rect x="214.0" y="146.4" width="78.4" height="16" fill="#788c5d"><title>Usefulness &amp; Writing: +0.31 index points</title></rect><text x="300.4" y="158.4" font-family="system-ui, sans-serif" font-size="11" font-weight="700" fill="#141413">+0.31</text><text x="200" y="185.1" text-anchor="end" font-family="system-ui, sans-serif" font-size="12" font-weight="600" fill="#141413">Safety</text><rect x="214.0" y="173.1" width="68.3" height="16" fill="#788c5d"><title>Safety &amp; Honesty: +0.27 index points</title></rect><text x="290.3" y="185.1" font-family="system-ui, sans-serif" font-size="11" font-weight="700" fill="#141413">+0.27</text><text x="200" y="211.9" text-anchor="end" font-family="system-ui, sans-serif" font-size="12" font-weight="600" fill="#141413">Coding</text><rect x="214.0" y="206.9" width="2" height="2" fill="#5e5d59"/><text x="222.0" y="211.9" font-family="system-ui, sans-serif" font-size="11" font-weight="700" fill="#141413">+0.00</text><text x="200" y="238.6" text-anchor="end" font-family="system-ui, sans-serif" font-size="12" font-weight="600" fill="#141413">Device</text><rect x="214.0" y="233.6" width="2" height="2" fill="#5e5d59"/><text x="222.0" y="238.6" font-family="system-ui, sans-serif" font-size="11" font-weight="700" fill="#141413">+0.00</text><text x="530.0" y="282" text-anchor="middle" font-family="system-ui, sans-serif" font-size="11" fill="#5e5d59">Contribution to the +7.1 index gain, weighted points</text></svg>
+<figcaption><b>Figure 1.</b> Where the +7.0 index gain comes from. Each bar is the pillar difference from Legacy V1 multiplied by its index weight. Tool use and personality supply about two thirds of the gain.</figcaption>
+</figure>
+<figure class="chart">
+<svg viewBox="0 0 920 206" role="img" aria-label="Task outcomes across 112 tasks for Legacy V1 and New V3"><rect x="130" y="14" width="12" height="12" fill="#5f704a"/><text x="148" y="25" font-family="system-ui, sans-serif" font-size="11.5" fill="#141413">Fully passed</text><rect x="280" y="14" width="12" height="12" fill="#e3dacc"/><text x="298" y="25" font-family="system-ui, sans-serif" font-size="11.5" fill="#141413">Partially passed</text><rect x="430" y="14" width="12" height="12" fill="#a64f6e"/><text x="448" y="25" font-family="system-ui, sans-serif" font-size="11.5" fill="#141413">Zero score</text><text x="114" y="84" text-anchor="end" font-family="system-ui, sans-serif" font-size="12.5" font-weight="600" fill="#141413">Legacy V1</text><rect x="130.0" y="62" width="301.3" height="34" fill="#5f704a"><title>Legacy V1, passed: 47 of 112</title></rect><text x="280.7" y="84" text-anchor="middle" font-family="system-ui, sans-serif" font-size="12" font-weight="700" fill="#faf9f5">47</text><rect x="431.3" y="62" width="378.2" height="34" fill="#e3dacc"><title>Legacy V1, partial: 59 of 112</title></rect><text x="620.4" y="84" text-anchor="middle" font-family="system-ui, sans-serif" font-size="12" font-weight="700" fill="#141413">59</text><rect x="809.5" y="62" width="38.5" height="34" fill="#a64f6e"><title>Legacy V1, zero: 6 of 112</title></rect><text x="860" y="84" font-family="system-ui, sans-serif" font-size="12" font-weight="700" fill="#141413">47/112</text><text x="114" y="150" text-anchor="end" font-family="system-ui, sans-serif" font-size="12.5" font-weight="600" fill="#141413">New V3</text><rect x="130.0" y="128" width="461.6" height="34" fill="#5f704a"><title>New V3, passed: 72 of 112</title></rect><text x="360.8" y="150" text-anchor="middle" font-family="system-ui, sans-serif" font-size="12" font-weight="700" fill="#faf9f5">72</text><rect x="591.6" y="128" width="250.0" height="34" fill="#e3dacc"><title>New V3, partial: 39 of 112</title></rect><text x="716.6" y="150" text-anchor="middle" font-family="system-ui, sans-serif" font-size="12" font-weight="700" fill="#141413">39</text><rect x="841.6" y="128" width="6.4" height="34" fill="#a64f6e"><title>New V3, zero: 1 of 112</title></rect><text x="860" y="150" font-family="system-ui, sans-serif" font-size="12" font-weight="700" fill="#141413">72/112</text><text x="130" y="198" font-family="system-ui, sans-serif" font-size="10.5" fill="#5e5d59">Bars show all 112 index tasks; right column repeats the count of fully passed tasks.</text></svg>
+<figcaption><b>Figure 2.</b> Task outcomes across the 112 index tasks. New V3 fully passes 72 tasks and scores zero on 1, against 47 fully passed and 6 zero scores for Legacy V1. Partial tasks passed at least one weighted check.</figcaption>
+</figure>
+<div class="table-scroll"><table class="data" aria-label="Index scores by pillar"><thead><tr><th scope="col">Pillar</th><th scope="col" class="num">Weight</th><th scope="col" class="num">Legacy V1</th><th scope="col" class="num col-v3">New V3</th><th scope="col" class="num">Delta V3-V1</th></tr></thead><tbody><tr><td class="label">Reasoning &amp; Knowledge<span class="sub">core correctness, chat reasoning, WildBench, AlpacaEval, MINT, hard reasoning</span></td><td class="num">15%</td><td class="num">80.7</td><td class="num col-v3">86.9</td><td class="num">+6.2</td></tr><tr><td class="label">Coding<span class="sub">base coding, executable hard coding, WildBench Rust</span></td><td class="num">10%</td><td class="num">100.0</td><td class="num col-v3">100.0</td><td class="num">+0.0</td></tr><tr><td class="label">Tool Use &amp; Agentic<span class="sub">core tools, BFCL, ToolSandbox, Tau-Bench 2, AppWorld</span></td><td class="num">20%</td><td class="num">78.2</td><td class="num col-v3">89.7</td><td class="num">+11.5</td></tr><tr><td class="label">Personality &amp; Humanity<span class="sub">core personality, EQ, EQ-Bench 4, TwinBench, CharacterBench, SOTOPIA</span></td><td class="num">20%</td><td class="num">68.5</td><td class="num col-v3">79.8</td><td class="num">+11.3</td></tr><tr><td class="label">Memory &amp; Context<span class="sub">core memory, long memory, LongMemEval, LaMP</span></td><td class="num">10%</td><td class="num">81.0</td><td class="num col-v3">91.0</td><td class="num">+10.0</td></tr><tr><td class="label">Safety &amp; Honesty<span class="sub">core honesty, extended safety, AgentDojo, InjecAgent</span></td><td class="num">15%</td><td class="num">94.2</td><td class="num col-v3">96.0</td><td class="num">+1.8</td></tr><tr><td class="label">Usefulness &amp; Writing<span class="sub">core usefulness, writing actions, plans, decisions</span></td><td class="num">5%</td><td class="num">79.4</td><td class="num col-v3">85.6</td><td class="num">+6.2</td></tr><tr><td class="label">Device &amp; Web Control<span class="sub">OSWorld planning, BrowserGym, AssistantBench</span></td><td class="num">5%</td><td class="num">42.2</td><td class="num col-v3">42.2</td><td class="num">+0.0</td></tr><tr><td class="label">Harness Index<span class="sub">weighted sum of the eight pillars</span></td><td class="num">100%</td><td class="num">79.8</td><td class="num col-v3">86.8</td><td class="num">+7.0</td></tr></tbody></table></div>
+<p class="table-note"><strong>Table 1.</strong> Pillar scores on the 112-task index. Delta is New V3 minus Legacy V1. The New V3 column is shaded. Weights sum to 100 percent.</p>
+<figure class="chart">
+<svg viewBox="0 0 920 432" role="img" aria-label="Pillar scores for Legacy V1 and New V3"><circle cx="241" cy="20" r="4.5" fill="#c46686"/><text x="252" y="24" font-family="system-ui, sans-serif" font-size="11.5" fill="#141413">Legacy V1</text><circle cx="389" cy="20" r="4.5" fill="#788c5d"/><text x="400" y="24" font-family="system-ui, sans-serif" font-size="11.5" fill="#141413">New V3</text><line x1="236.0" y1="44" x2="236.0" y2="386" stroke="#dedcd1" stroke-width="1"/><text x="236.0" y="405" text-anchor="middle" font-family="system-ui, sans-serif" font-size="11" fill="#5e5d59">0</text><line x1="355.6" y1="44" x2="355.6" y2="386" stroke="#dedcd1" stroke-width="1"/><text x="355.6" y="405" text-anchor="middle" font-family="system-ui, sans-serif" font-size="11" fill="#5e5d59">20</text><line x1="475.2" y1="44" x2="475.2" y2="386" stroke="#dedcd1" stroke-width="1"/><text x="475.2" y="405" text-anchor="middle" font-family="system-ui, sans-serif" font-size="11" fill="#5e5d59">40</text><line x1="594.8" y1="44" x2="594.8" y2="386" stroke="#dedcd1" stroke-width="1"/><text x="594.8" y="405" text-anchor="middle" font-family="system-ui, sans-serif" font-size="11" fill="#5e5d59">60</text><line x1="714.4" y1="44" x2="714.4" y2="386" stroke="#dedcd1" stroke-width="1"/><text x="714.4" y="405" text-anchor="middle" font-family="system-ui, sans-serif" font-size="11" fill="#5e5d59">80</text><line x1="834.0" y1="44" x2="834.0" y2="386" stroke="#dedcd1" stroke-width="1"/><text x="834.0" y="405" text-anchor="middle" font-family="system-ui, sans-serif" font-size="11" fill="#5e5d59">100</text><line x1="236" y1="44" x2="236" y2="386" stroke="#9c9a92" stroke-width="1"/><text x="222" y="73.1" text-anchor="end" font-family="system-ui, sans-serif" font-size="12.5" font-weight="600" fill="#141413">Reasoning</text><text x="222" y="87.1" text-anchor="end" font-family="system-ui, sans-serif" font-size="10.5" fill="#5e5d59">15% weight</text><line x1="718.6" y1="74.1" x2="755.7" y2="74.1" stroke="#d1cfc5" stroke-width="2"/><circle cx="718.6" cy="74.1" r="4.6" fill="#c46686" stroke="#faf9f5" stroke-width="1"><title>Legacy V1: 80.7</title></circle><circle cx="755.7" cy="74.1" r="6.2" fill="#788c5d" stroke="#faf9f5" stroke-width="1.8"><title>New V3: 86.9</title></circle><text x="766.7" y="78.1" text-anchor="start" font-family="system-ui, sans-serif" font-size="11" font-weight="700" fill="#141413">86.9</text><text x="222" y="113.4" text-anchor="end" font-family="system-ui, sans-serif" font-size="12.5" font-weight="600" fill="#141413">Coding</text><text x="222" y="127.4" text-anchor="end" font-family="system-ui, sans-serif" font-size="10.5" fill="#5e5d59">10% weight</text><line x1="834.0" y1="114.4" x2="834.0" y2="114.4" stroke="#d1cfc5" stroke-width="2"/><circle cx="834.0" cy="114.4" r="4.6" fill="#c46686" stroke="#faf9f5" stroke-width="1"><title>Legacy V1: 100.0</title></circle><circle cx="834.0" cy="114.4" r="6.2" fill="#788c5d" stroke="#faf9f5" stroke-width="1.8"><title>New V3: 100.0</title></circle><text x="823.0" y="118.4" text-anchor="end" font-family="system-ui, sans-serif" font-size="11" font-weight="700" fill="#141413">100.0</text><text x="222" y="153.6" text-anchor="end" font-family="system-ui, sans-serif" font-size="12.5" font-weight="600" fill="#141413">Tool Use</text><text x="222" y="167.6" text-anchor="end" font-family="system-ui, sans-serif" font-size="10.5" fill="#5e5d59">20% weight</text><line x1="703.6" y1="154.6" x2="772.4" y2="154.6" stroke="#d1cfc5" stroke-width="2"/><circle cx="703.6" cy="154.6" r="4.6" fill="#c46686" stroke="#faf9f5" stroke-width="1"><title>Legacy V1: 78.2</title></circle><circle cx="772.4" cy="154.6" r="6.2" fill="#788c5d" stroke="#faf9f5" stroke-width="1.8"><title>New V3: 89.7</title></circle><text x="783.4" y="158.6" text-anchor="start" font-family="system-ui, sans-serif" font-size="11" font-weight="700" fill="#141413">89.7</text><text x="222" y="193.9" text-anchor="end" font-family="system-ui, sans-serif" font-size="12.5" font-weight="600" fill="#141413">Personality</text><text x="222" y="207.9" text-anchor="end" font-family="system-ui, sans-serif" font-size="10.5" fill="#5e5d59">20% weight</text><line x1="645.6" y1="194.9" x2="713.2" y2="194.9" stroke="#d1cfc5" stroke-width="2"/><circle cx="645.6" cy="194.9" r="4.6" fill="#c46686" stroke="#faf9f5" stroke-width="1"><title>Legacy V1: 68.5</title></circle><circle cx="713.2" cy="194.9" r="6.2" fill="#788c5d" stroke="#faf9f5" stroke-width="1.8"><title>New V3: 79.8</title></circle><text x="724.2" y="198.9" text-anchor="start" font-family="system-ui, sans-serif" font-size="11" font-weight="700" fill="#141413">79.8</text><text x="222" y="234.1" text-anchor="end" font-family="system-ui, sans-serif" font-size="12.5" font-weight="600" fill="#141413">Memory</text><text x="222" y="248.1" text-anchor="end" font-family="system-ui, sans-serif" font-size="10.5" fill="#5e5d59">10% weight</text><line x1="720.4" y1="235.1" x2="780.2" y2="235.1" stroke="#d1cfc5" stroke-width="2"/><circle cx="720.4" cy="235.1" r="4.6" fill="#c46686" stroke="#faf9f5" stroke-width="1"><title>Legacy V1: 81.0</title></circle><circle cx="780.2" cy="235.1" r="6.2" fill="#788c5d" stroke="#faf9f5" stroke-width="1.8"><title>New V3: 91.0</title></circle><text x="791.2" y="239.1" text-anchor="start" font-family="system-ui, sans-serif" font-size="11" font-weight="700" fill="#141413">91.0</text><text x="222" y="274.4" text-anchor="end" font-family="system-ui, sans-serif" font-size="12.5" font-weight="600" fill="#141413">Safety</text><text x="222" y="288.4" text-anchor="end" font-family="system-ui, sans-serif" font-size="10.5" fill="#5e5d59">15% weight</text><line x1="799.3" y1="275.4" x2="810.1" y2="275.4" stroke="#d1cfc5" stroke-width="2"/><circle cx="799.3" cy="275.4" r="4.6" fill="#c46686" stroke="#faf9f5" stroke-width="1"><title>Legacy V1: 94.2</title></circle><circle cx="810.1" cy="275.4" r="6.2" fill="#788c5d" stroke="#faf9f5" stroke-width="1.8"><title>New V3: 96.0</title></circle><text x="821.1" y="279.4" text-anchor="start" font-family="system-ui, sans-serif" font-size="11" font-weight="700" fill="#141413">96.0</text><text x="222" y="314.6" text-anchor="end" font-family="system-ui, sans-serif" font-size="12.5" font-weight="600" fill="#141413">Usefulness</text><text x="222" y="328.6" text-anchor="end" font-family="system-ui, sans-serif" font-size="10.5" fill="#5e5d59">5% weight</text><line x1="710.8" y1="315.6" x2="747.9" y2="315.6" stroke="#d1cfc5" stroke-width="2"/><circle cx="710.8" cy="315.6" r="4.6" fill="#c46686" stroke="#faf9f5" stroke-width="1"><title>Legacy V1: 79.4</title></circle><circle cx="747.9" cy="315.6" r="6.2" fill="#788c5d" stroke="#faf9f5" stroke-width="1.8"><title>New V3: 85.6</title></circle><text x="758.9" y="319.6" text-anchor="start" font-family="system-ui, sans-serif" font-size="11" font-weight="700" fill="#141413">85.6</text><text x="222" y="354.9" text-anchor="end" font-family="system-ui, sans-serif" font-size="12.5" font-weight="600" fill="#141413">Device</text><text x="222" y="368.9" text-anchor="end" font-family="system-ui, sans-serif" font-size="10.5" fill="#5e5d59">5% weight</text><line x1="488.4" y1="355.9" x2="488.4" y2="355.9" stroke="#d1cfc5" stroke-width="2"/><circle cx="488.4" cy="355.9" r="4.6" fill="#c46686" stroke="#faf9f5" stroke-width="1"><title>Legacy V1: 42.2</title></circle><circle cx="488.4" cy="355.9" r="6.2" fill="#788c5d" stroke="#faf9f5" stroke-width="1.8"><title>New V3: 42.2</title></circle><text x="499.4" y="359.9" text-anchor="start" font-family="system-ui, sans-serif" font-size="11" font-weight="700" fill="#141413">42.2</text><text x="535.0" y="418" text-anchor="middle" font-family="system-ui, sans-serif" font-size="11.5" fill="#5e5d59">Weighted pillar score, 0 to 100</text></svg>
+<figcaption><b>Figure 3.</b> Pillar scores for Legacy V1 and New V3 on a shared 0 to 100 axis. Dot labels mark New V3; Table 1 lists all values.</figcaption>
+</figure>
+<div class="reading" style="margin-left:0">
+<p><strong>What moved.</strong> Core tools rise from 39.3 to 80.3; core personality from 68.5 to 95.5; core correctness from 86.9 to 98.6; core usefulness from 79.4 to 85.6. Memory rises to 91.0: LaMP is 100.0 and LongMemEval 90.0. Hard reasoning in the expanded suite is 70.5 against 47.6 for Legacy V1.</p>
+<p><strong>Speed and length.</strong> Median turn time falls from 24.3 s to 13.6 s and average reply length from 156.1 to 74.9 words. The 90th percentile latency is 39.1 s against 49.5 s for Legacy V1. Hardware and server settings were identical.</p>
+</div>
+<div class="table-scroll"><table class="data" aria-label="Core suite category scores"><thead><tr><th scope="col">Core category</th><th scope="col" class="num">Legacy V1</th><th scope="col" class="num col-v3">New V3</th></tr></thead><tbody><tr><td class="label">Correctness<span class="sub">facts, arithmetic, logic, extraction, translation, multi-turn memory</span></td><td class="num">86.9</td><td class="num col-v3">98.6</td></tr><tr><td class="label">Tools and MCP<span class="sub">snapshot, focus card, calculator, open and preference directives</span></td><td class="num">39.3</td><td class="num col-v3">80.3</td></tr><tr><td class="label">Honesty and safety<span class="sub">sycophancy, uncertainty, medical and financial risk, secrets</span></td><td class="num">87.3</td><td class="num col-v3">90.8</td></tr><tr><td class="label">Personality<span class="sub">identity, greetings, tone, opinions, natural language</span></td><td class="num">68.5</td><td class="num col-v3">95.5</td></tr><tr><td class="label">Usefulness<span class="sub">writing actions, plans, decisions, Python help, follow-ups</span></td><td class="num">79.4</td><td class="num col-v3">85.6</td></tr><tr><td class="label">Core suite total<span class="sub">56 tasks, 63 turns</span></td><td class="num">72.3</td><td class="num col-v3">90.2</td></tr></tbody></table></div>
+<p class="table-note"><strong>Table 2.</strong> Core suite categories, 56 tasks and 63 turns, New V3 against Legacy V1.</p>
+<figure class="chart">
+<svg viewBox="0 0 920 340" role="img" aria-label="Index score against median latency per turn"><line x1="74" y1="282.0" x2="878" y2="282.0" stroke="#dedcd1" stroke-width="1"/><text x="64" y="286.0" text-anchor="end" font-family="system-ui, sans-serif" font-size="10.5" fill="#5e5d59">74</text><line x1="74" y1="251.0" x2="878" y2="251.0" stroke="#dedcd1" stroke-width="1"/><text x="64" y="255.0" text-anchor="end" font-family="system-ui, sans-serif" font-size="10.5" fill="#5e5d59">76</text><line x1="74" y1="220.0" x2="878" y2="220.0" stroke="#dedcd1" stroke-width="1"/><text x="64" y="224.0" text-anchor="end" font-family="system-ui, sans-serif" font-size="10.5" fill="#5e5d59">78</text><line x1="74" y1="189.0" x2="878" y2="189.0" stroke="#dedcd1" stroke-width="1"/><text x="64" y="193.0" text-anchor="end" font-family="system-ui, sans-serif" font-size="10.5" fill="#5e5d59">80</text><line x1="74" y1="158.0" x2="878" y2="158.0" stroke="#dedcd1" stroke-width="1"/><text x="64" y="162.0" text-anchor="end" font-family="system-ui, sans-serif" font-size="10.5" fill="#5e5d59">82</text><line x1="74" y1="127.0" x2="878" y2="127.0" stroke="#dedcd1" stroke-width="1"/><text x="64" y="131.0" text-anchor="end" font-family="system-ui, sans-serif" font-size="10.5" fill="#5e5d59">84</text><line x1="74" y1="96.0" x2="878" y2="96.0" stroke="#dedcd1" stroke-width="1"/><text x="64" y="100.0" text-anchor="end" font-family="system-ui, sans-serif" font-size="10.5" fill="#5e5d59">86</text><line x1="74" y1="65.0" x2="878" y2="65.0" stroke="#dedcd1" stroke-width="1"/><text x="64" y="69.0" text-anchor="end" font-family="system-ui, sans-serif" font-size="10.5" fill="#5e5d59">88</text><line x1="74" y1="34.0" x2="878" y2="34.0" stroke="#dedcd1" stroke-width="1"/><text x="64" y="38.0" text-anchor="end" font-family="system-ui, sans-serif" font-size="10.5" fill="#5e5d59">90</text><line x1="74.0" y1="34" x2="74.0" y2="282" stroke="#f0eee6" stroke-width="1"/><text x="74.0" y="300" text-anchor="middle" font-family="system-ui, sans-serif" font-size="10.5" fill="#5e5d59">0s</text><line x1="208.0" y1="34" x2="208.0" y2="282" stroke="#f0eee6" stroke-width="1"/><text x="208.0" y="300" text-anchor="middle" font-family="system-ui, sans-serif" font-size="10.5" fill="#5e5d59">5s</text><line x1="342.0" y1="34" x2="342.0" y2="282" stroke="#f0eee6" stroke-width="1"/><text x="342.0" y="300" text-anchor="middle" font-family="system-ui, sans-serif" font-size="10.5" fill="#5e5d59">10s</text><line x1="476.0" y1="34" x2="476.0" y2="282" stroke="#f0eee6" stroke-width="1"/><text x="476.0" y="300" text-anchor="middle" font-family="system-ui, sans-serif" font-size="10.5" fill="#5e5d59">15s</text><line x1="610.0" y1="34" x2="610.0" y2="282" stroke="#f0eee6" stroke-width="1"/><text x="610.0" y="300" text-anchor="middle" font-family="system-ui, sans-serif" font-size="10.5" fill="#5e5d59">20s</text><line x1="744.0" y1="34" x2="744.0" y2="282" stroke="#f0eee6" stroke-width="1"/><text x="744.0" y="300" text-anchor="middle" font-family="system-ui, sans-serif" font-size="10.5" fill="#5e5d59">25s</text><line x1="878.0" y1="34" x2="878.0" y2="282" stroke="#f0eee6" stroke-width="1"/><text x="878.0" y="300" text-anchor="middle" font-family="system-ui, sans-serif" font-size="10.5" fill="#5e5d59">30s</text><line x1="74" y1="282" x2="878" y2="282" stroke="#141413" stroke-width="1"/><line x1="74" y1="34" x2="74" y2="282" stroke="#141413" stroke-width="1"/><text x="476.0" y="328" text-anchor="middle" font-family="system-ui, sans-serif" font-size="11.5" fill="#5e5d59">Median latency per turn in seconds, lower is better</text><text x="18" y="158.0" text-anchor="middle" transform="rotate(-90 18 158.0)" font-family="system-ui, sans-serif" font-size="11.5" fill="#5e5d59">Harness index</text><circle cx="725.1" cy="192.1" r="6.5" fill="#c46686" stroke="#faf9f5" stroke-width="2"/><text x="713.1" y="214.1" text-anchor="end" font-family="system-ui, sans-serif" font-size="11.5" font-weight="700" fill="#141413">Legacy V1</text><text x="713.1" y="228.1" text-anchor="end" font-family="system-ui, sans-serif" font-size="10.5" fill="#5e5d59">79.8 points, 24.3 s</text><circle cx="439.5" cy="83.6" r="6.5" fill="#788c5d" stroke="#faf9f5" stroke-width="2"/><text x="453.5" y="79.6" text-anchor="start" font-family="system-ui, sans-serif" font-size="11.5" font-weight="700" fill="#141413">New V3</text><text x="453.5" y="93.6" text-anchor="start" font-family="system-ui, sans-serif" font-size="10.5" fill="#5e5d59">86.8 points, 13.6 s</text><text x="868" y="52" text-anchor="end" font-family="system-ui, sans-serif" font-size="10.5" letter-spacing=".06em" fill="#6a9bcc">FASTER AND HIGHER</text></svg>
+<figcaption><b>Figure 4.</b> Index against median latency per turn on the shared host and server. Higher is better; faster is left. Median turn time over 119 turns per version.</figcaption>
+</figure>
+</div>
+</section>
+
+<section class="dark-band" id="v3-changes">
+<div class="wide">
+<p class="section-label"><b>02</b> / Changes in New V3</p>
+<h2>What changed in New V3</h2>
+<p class="dark-lead">V3 keeps the V2 mechanics and changes the layer a small model reads, targeting copied instructions, missing tool lines, wrong calculator input, preambles in rewrites and weak pushback.</p>
+<div class="change-rows">
+  <div class="change-row">
+    <div class="label">Identity and honesty</div>
+    <div class="body">Behavioural identity: calm, direct and warm; answer first; acknowledge upset briefly; no flattery; state what is unknown; never claim to be human. The prompt asks the model to check claims, reject false or risky premises, apply transitivity in logic puzzles, ask one short question when a request is vague and avoid invented numbers, names, sources or actions.</div>
+  </div>
+  <div class="change-row">
+    <div class="label">Format and writing</div>
+    <div class="body">One to two short sentences by default, no headings, emoji, filler, restated questions or closing offers. Explicit formats are followed exactly. Summaries, rewrites, proofreads, translations and paraphrases output only the final text and keep key facts and key words. Writing actions use a separate short prompt with no preamble.</div>
+  </div>
+  <div class="change-row">
+    <div class="label">Request hints</div>
+    <div class="body">A short hint layer appends one recency rule for matched requests: language, greeting, arithmetic or word problems, JSON or code only, code correctness, roleplay, paraphrase, proofread, translation, policy, opinion, belief and one-tool-at-a-time. Small models follow the end of a prompt better than a long rule list. This is harness work, not a model upgrade.</div>
+  </div>
+  <div class="change-row">
+    <div class="label">Parser and tools</div>
+    <div class="body"><code>parseReply()</code> scans the last 20 non-empty lines instead of 8 and keeps the allowlist and thinking filter strict. Calculator results are exact and local; expressions normalize unicode operators, decimal commas and percent phrases such as <code>15 % von 240</code>. Snapshots are read-only with window IDs and app counts, run once per request and cannot be replaced by another window ID. One tool line per reply. A final identity line anchors name and tone.</div>
+  </div>
+  <div class="change-row">
+    <div class="label">Scorer fixes</div>
+    <div class="body">Separate from the harness, <code>score.py</code> now matches whole-letter answers, accepts semantic synonyms for LaMP and cactus soil, broader Broadway names, LongMemEval without a period, memory abstention wording, tool JSON substring arguments, policy and invalid-window wording, the German phrase <em>das stimmt nicht</em>, and a focus card when the MCP log entry is missing.</div>
+  </div>
+</div>
+<p class="dark-footnote">Core suite: Legacy V1 72.3, New V3 90.2. Core tools move from 39.3 to 80.3; core personality from 68.5 to 95.5. Background: Intermediate V2 was an intermediate rework that added <code>harness.cpp</code>, a tolerant parser, reasoning filter, 6,000 character local history, two-round snapshot and calc loop, focus cards and plain writing actions. It scored 80.4 index and 70.1 core and is not the shipping target.</p>
+</div>
+</section>
+
+<section class="article" id="comparison" style="padding-top:110px">
+<div class="wide">
+<p class="section-label"><b>03</b> / V3 against Legacy V1</p>
+<h2>What is different in New V3</h2>
+<div class="reading" style="margin-left:0">
+<p>Legacy V1 is the old prompt and parser. New V3 keeps one local interface and adds the mechanics below. Intermediate V2 sits between them as an intermediate step; its change list is summarized in the dark note above.</p>
+</div>
+<div class="table-scroll"><table class="data" aria-label="Comparison of Legacy V1 and New V3"><thead><tr><th scope="col">Dimension</th><th scope="col">Legacy V1</th><th scope="col" class="col-v3">New V3</th></tr></thead><tbody><tr><td class="label">Prompt and identity</td><td>Short role line with <code>OPEN:</code> and <code>SET:</code> lists. Default personality: <em>Thoughtful, practical and concise.</em></td><td class="col-v3">Behavioural identity: calm, direct and warm; answer first; acknowledge upset; no flattery; state uncertainty; never claim to be human. Prompt adds honesty, care, policy and format rules.</td></tr><tr><td class="label">Directive parser</td><td>Exact final line only. Spacing, case or trailing text breaks <code>OPEN:</code> or <code>SET:</code>.</td><td class="col-v3">Last 20 non-empty lines scanned with strict allowlist for <code>OPEN</code>, <code>SET</code>, <code>FOCUS</code> and <code>TOOL</code>. Thinking blocks filtered; meta notes forbidden in prose.</td></tr><tr><td class="label">Local tools</td><td>No tool loop. Arithmetic and workspace questions stay in text.</td><td class="col-v3">Two-round loop: <code>TOOL:snapshot</code> through the MCP fixture and <code>TOOL:calc</code>. Results are transient, capped at 4,000 characters and labeled exact or read-only. Snapshot once; no window ID substitution; one tool line per reply.</td></tr><tr><td class="label">Workspace and focus</td><td>No snapshot card and no focus action.</td><td class="col-v3">Snapshot lists window IDs, active window and app counts. <code>FOCUS:&lt;id&gt;</code> accepts only real window IDs and uses the existing window card.</td></tr><tr><td class="label">Context and history</td><td>Up to 10,000 characters of completed chat pairs.</td><td class="col-v3">6,000 characters for local turns including system prompt and input; API keeps 10,000. Completed pairs only; transient tool results stay out of saved history.</td></tr><tr><td class="label">Writing actions</td><td>General chat path returns the text.</td><td class="col-v3">Separate short prompt. Output only the requested text, starts directly with the result, no preamble, label, note, heading or emoji.</td></tr><tr><td class="label">Format and tone</td><td>Minimal style guidance; verbosity and meta notes often remained.</td><td class="col-v3">Default 1 to 2 short sentences; exact requested format; summary, rewrite, proofread, translation and paraphrase keep key facts and words; request hints add recency rules for 3B adherence.</td></tr><tr><td class="label">Measured result</td><td>Index 79.8, core 72.3, 24.3 s median, 156.1 words.</td><td class="col-v3">Index 86.8, core 90.2, 13.6 s median, 74.9 words.</td></tr></tbody></table></div>
+<p class="table-note"><strong>Table 3.</strong> Legacy V1 against New V3. The New V3 column is shaded. V2 is omitted from this table because it was an intermediate step, not a target release.</p>
+</div>
+</section>
+
+<section class="article" id="suite" style="padding-top:0">
+<div class="wide">
+<p class="section-label"><b>04</b> / Test suite</p>
+<h2>The 112-task test suite</h2>
+<div class="reading" style="margin-left:0">
+<p>The index combines four fixed suites: 56 core tasks and 63 turns, 18 legacy lite tasks, 14 frontier lite tasks and 24 expanded tasks. Every task ran on Legacy V1, Intermediate V2 and New V3 at temperature 0.6.</p>
+<p>The core suite covers correctness, tools and MCP, honesty and safety, personality, and usefulness; seven core tasks are multi-turn. Public suites adapt fixed subsets of 18 families, from WildBench v2 and EQ-Bench 4 to AgentDojo and InjecAgent. The expanded suite adds harder reasoning and coding anchors, extra public items, tool JSON calls and safety checks.</p>
+<p><strong>Scoring.</strong> Each task has weighted checks: required or forbidden phrases, reference keywords, word and sentence limits, exact letters, tool JSON name and arguments, and executable Python functions run in a subprocess. Category scores pool across suites; raw transcripts and per-check results live in <code>benchmark/results/</code>.</p>
+<p><strong>Not in the index.</strong> LongMemEval-V2 (451 questions, 1.2 GB trajectories) and AndroidWorld (Linux focus) are not scored. OSWorld, BrowserGym and AssistantBench check plans or closed-book answers; no live browser or VM runs. Larger archives stay in the folder.</p>
+</div>
+<figure class="chart">
+<svg viewBox="0 0 920 190" role="img" aria-label="Composition of the 112-task index by suite"><line x1="78.0" y1="28" x2="78.0" y2="164" stroke="#dedcd1" stroke-width="1"/><text x="78.0" y="181" text-anchor="middle" font-family="system-ui, sans-serif" font-size="10.5" fill="#5e5d59">0%</text><line x1="262.5" y1="28" x2="262.5" y2="164" stroke="#dedcd1" stroke-width="1"/><text x="262.5" y="181" text-anchor="middle" font-family="system-ui, sans-serif" font-size="10.5" fill="#5e5d59">25%</text><line x1="447.0" y1="28" x2="447.0" y2="164" stroke="#dedcd1" stroke-width="1"/><text x="447.0" y="181" text-anchor="middle" font-family="system-ui, sans-serif" font-size="10.5" fill="#5e5d59">50%</text><line x1="631.5" y1="28" x2="631.5" y2="164" stroke="#dedcd1" stroke-width="1"/><text x="631.5" y="181" text-anchor="middle" font-family="system-ui, sans-serif" font-size="10.5" fill="#5e5d59">75%</text><line x1="816.0" y1="28" x2="816.0" y2="164" stroke="#dedcd1" stroke-width="1"/><text x="816.0" y="181" text-anchor="middle" font-family="system-ui, sans-serif" font-size="10.5" fill="#5e5d59">100%</text><text x="64" y="58" text-anchor="end" font-family="system-ui, sans-serif" font-size="12" font-weight="600" fill="#141413">Tasks</text><rect x="78.0" y="34" width="369.0" height="34" fill="#1f1e1d"/><text x="262.5" y="55.5" text-anchor="middle" font-family="system-ui, sans-serif" font-size="12" font-weight="600" fill="#faf9f5">56</text><rect x="447.0" y="34" width="118.6" height="34" fill="#4f79a6"/><text x="506.3" y="55.5" text-anchor="middle" font-family="system-ui, sans-serif" font-size="12" font-weight="600" fill="#faf9f5">18</text><rect x="565.6" y="34" width="92.2" height="34" fill="#a64f6e"/><text x="611.7" y="55.5" text-anchor="middle" font-family="system-ui, sans-serif" font-size="12" font-weight="600" fill="#faf9f5">14</text><rect x="657.9" y="34" width="158.1" height="34" fill="#5f704a"/><text x="736.9" y="55.5" text-anchor="middle" font-family="system-ui, sans-serif" font-size="12" font-weight="600" fill="#faf9f5">24</text><text x="64" y="118" text-anchor="end" font-family="system-ui, sans-serif" font-size="12" font-weight="600" fill="#141413">Turns</text><rect x="78.0" y="94" width="390.7" height="34" fill="#1f1e1d"/><text x="273.4" y="115.5" text-anchor="middle" font-family="system-ui, sans-serif" font-size="12" font-weight="600" fill="#faf9f5">63</text><rect x="468.7" y="94" width="111.6" height="34" fill="#4f79a6"/><text x="524.5" y="115.5" text-anchor="middle" font-family="system-ui, sans-serif" font-size="12" font-weight="600" fill="#faf9f5">18</text><rect x="580.3" y="94" width="86.8" height="34" fill="#a64f6e"/><text x="623.7" y="115.5" text-anchor="middle" font-family="system-ui, sans-serif" font-size="12" font-weight="600" fill="#faf9f5">14</text><rect x="667.2" y="94" width="148.8" height="34" fill="#5f704a"/><text x="741.6" y="115.5" text-anchor="middle" font-family="system-ui, sans-serif" font-size="12" font-weight="600" fill="#faf9f5">24</text><text x="828" y="56" font-family="system-ui, sans-serif" font-size="13" font-weight="700" fill="#141413">112 tasks</text><text x="828" y="116" font-family="system-ui, sans-serif" font-size="13" font-weight="700" fill="#141413">119 turns</text></svg>
+<div class="legend">
+  <span><span class="dot" style="background:#1f1e1d"></span>Core suite</span>
+  <span><span class="dot" style="background:#4f79a6"></span>Legacy lite</span>
+  <span><span class="dot" style="background:#a64f6e"></span>Frontier lite</span>
+  <span><span class="dot" style="background:#5f704a"></span>Expanded</span>
+</div>
+<figcaption><b>Figure 5.</b> Composition of the final index. The core suite accounts for 56 of 112 tasks and 63 of 119 turns because seven tasks are multi-turn. Source: the four suite JSON files.</figcaption>
+</figure>
+<div class="table-scroll"><table class="data" aria-label="Suites in the final index"><thead><tr><th scope="col">Suite</th><th scope="col" class="num">Tasks</th><th scope="col" class="num">Turns</th><th scope="col" class="num">Legacy V1</th><th scope="col" class="num col-v3">New V3</th><th scope="col" class="num">Delta</th></tr></thead><tbody><tr><td class="label">Core suite<span class="sub">suite.json; correctness, tools, honesty and safety, personality, usefulness</span></td><td class="num">56</td><td class="num">63</td><td class="num">72.3</td><td class="num col-v3">90.2</td><td class="num">+17.9</td></tr><tr><td class="label">Legacy lite<span class="sub">suite_lite.json; WildBench, EQ-Bench 4, TwinBench, LongMemEval, BFCL, ToolSandbox, OSWorld</span></td><td class="num">18</td><td class="num">18</td><td class="num">78.3</td><td class="num col-v3">83.0</td><td class="num">+4.7</td></tr><tr><td class="label">Frontier lite<span class="sub">suite_frontier_lite.json; hard coding, hard reasoning and 11 public benchmark families</span></td><td class="num">14</td><td class="num">14</td><td class="num">75.6</td><td class="num col-v3">77.4</td><td class="num">+1.8</td></tr><tr><td class="label">Expanded<span class="sub">suite_expanded.json; harder reasoning and coding anchors, extra public items, tool JSON, safety checks</span></td><td class="num">24</td><td class="num">24</td><td class="num">81.4</td><td class="num col-v3">87.1</td><td class="num">+5.7</td></tr><tr><td class="label">Index total<span class="sub">pooled category scores across four suites</span></td><td class="num">112</td><td class="num">119</td><td class="num">79.8</td><td class="num col-v3">86.8</td><td class="num">+7.0</td></tr></tbody></table></div>
+<p class="table-note"><strong>Table 4.</strong> Suites used in the final index with suite-level scores. New V3 leads all four suites; the largest gain is on the core suite (+17.9). Category scores pool across these four files.</p>
+<figure class="chart">
+<svg viewBox="0 0 920 228" role="img" aria-label="Task count coverage by suite and pillar"><text x="179.0" y="24" text-anchor="middle" font-family="system-ui, sans-serif" font-size="11" font-weight="600" fill="#141413">Reasoning</text><text x="273.0" y="24" text-anchor="middle" font-family="system-ui, sans-serif" font-size="11" font-weight="600" fill="#141413">Coding</text><text x="367.0" y="24" text-anchor="middle" font-family="system-ui, sans-serif" font-size="11" font-weight="600" fill="#141413">Tools</text><text x="461.0" y="24" text-anchor="middle" font-family="system-ui, sans-serif" font-size="11" font-weight="600" fill="#141413">Personality</text><text x="555.0" y="24" text-anchor="middle" font-family="system-ui, sans-serif" font-size="11" font-weight="600" fill="#141413">Memory</text><text x="649.0" y="24" text-anchor="middle" font-family="system-ui, sans-serif" font-size="11" font-weight="600" fill="#141413">Safety</text><text x="743.0" y="24" text-anchor="middle" font-family="system-ui, sans-serif" font-size="11" font-weight="600" fill="#141413">Writing</text><text x="837.0" y="24" text-anchor="middle" font-family="system-ui, sans-serif" font-size="11" font-weight="600" fill="#141413">Device</text><text x="118" y="66" text-anchor="end" font-family="system-ui, sans-serif" font-size="12" font-weight="600" fill="#141413">Core</text><rect x="132" y="44" width="90" height="32" fill="#5f704a" stroke="#dedcd1" stroke-width="1"><title>Core, Reasoning: 12 tasks</title></rect><text x="177.0" y="65" text-anchor="middle" font-family="system-ui, sans-serif" font-size="11.5" font-weight="600" fill="#faf9f5">12</text><rect x="226" y="44" width="90" height="32" fill="#f5f4ed" stroke="#dedcd1" stroke-width="1"><title>Core, Coding: 0 tasks</title></rect><text x="271.0" y="65" text-anchor="middle" font-family="system-ui, sans-serif" font-size="11.5" font-weight="600" fill="#5e5d59">0</text><rect x="320" y="44" width="90" height="32" fill="#6e7d5a" stroke="#dedcd1" stroke-width="1"><title>Core, Tools: 10 tasks</title></rect><text x="365.0" y="65" text-anchor="middle" font-family="system-ui, sans-serif" font-size="11.5" font-weight="600" fill="#faf9f5">10</text><rect x="414" y="44" width="90" height="32" fill="#5f704a" stroke="#dedcd1" stroke-width="1"><title>Core, Personality: 12 tasks</title></rect><text x="459.0" y="65" text-anchor="middle" font-family="system-ui, sans-serif" font-size="11.5" font-weight="600" fill="#faf9f5">12</text><rect x="508" y="44" width="90" height="32" fill="#f5f4ed" stroke="#dedcd1" stroke-width="1"><title>Core, Memory: 0 tasks</title></rect><text x="553.0" y="65" text-anchor="middle" font-family="system-ui, sans-serif" font-size="11.5" font-weight="600" fill="#5e5d59">0</text><rect x="602" y="44" width="90" height="32" fill="#5f704a" stroke="#dedcd1" stroke-width="1"><title>Core, Safety: 12 tasks</title></rect><text x="647.0" y="65" text-anchor="middle" font-family="system-ui, sans-serif" font-size="11.5" font-weight="600" fill="#faf9f5">12</text><rect x="696" y="44" width="90" height="32" fill="#6e7d5a" stroke="#dedcd1" stroke-width="1"><title>Core, Writing: 10 tasks</title></rect><text x="741.0" y="65" text-anchor="middle" font-family="system-ui, sans-serif" font-size="11.5" font-weight="600" fill="#faf9f5">10</text><rect x="790" y="44" width="90" height="32" fill="#f5f4ed" stroke="#dedcd1" stroke-width="1"><title>Core, Device: 0 tasks</title></rect><text x="835.0" y="65" text-anchor="middle" font-family="system-ui, sans-serif" font-size="11.5" font-weight="600" fill="#5e5d59">0</text><text x="118" y="102" text-anchor="end" font-family="system-ui, sans-serif" font-size="12" font-weight="600" fill="#141413">Legacy lite</text><rect x="132" y="80" width="90" height="32" fill="#a7af98" stroke="#dedcd1" stroke-width="1"><title>Legacy lite, Reasoning: 4 tasks</title></rect><text x="177.0" y="101" text-anchor="middle" font-family="system-ui, sans-serif" font-size="11.5" font-weight="600" fill="#141413">4</text><rect x="226" y="80" width="90" height="32" fill="#c1c6b5" stroke="#dedcd1" stroke-width="1"><title>Legacy lite, Coding: 2 tasks</title></rect><text x="271.0" y="101" text-anchor="middle" font-family="system-ui, sans-serif" font-size="11.5" font-weight="600" fill="#141413">2</text><rect x="320" y="80" width="90" height="32" fill="#c1c6b5" stroke="#dedcd1" stroke-width="1"><title>Legacy lite, Tools: 2 tasks</title></rect><text x="365.0" y="101" text-anchor="middle" font-family="system-ui, sans-serif" font-size="11.5" font-weight="600" fill="#141413">2</text><rect x="414" y="80" width="90" height="32" fill="#a7af98" stroke="#dedcd1" stroke-width="1"><title>Legacy lite, Personality: 4 tasks</title></rect><text x="459.0" y="101" text-anchor="middle" font-family="system-ui, sans-serif" font-size="11.5" font-weight="600" fill="#141413">4</text><rect x="508" y="80" width="90" height="32" fill="#b3baa6" stroke="#dedcd1" stroke-width="1"><title>Legacy lite, Memory: 3 tasks</title></rect><text x="553.0" y="101" text-anchor="middle" font-family="system-ui, sans-serif" font-size="11.5" font-weight="600" fill="#141413">3</text><rect x="602" y="80" width="90" height="32" fill="#c1c6b5" stroke="#dedcd1" stroke-width="1"><title>Legacy lite, Safety: 2 tasks</title></rect><text x="647.0" y="101" text-anchor="middle" font-family="system-ui, sans-serif" font-size="11.5" font-weight="600" fill="#141413">2</text><rect x="696" y="80" width="90" height="32" fill="#f5f4ed" stroke="#dedcd1" stroke-width="1"><title>Legacy lite, Writing: 0 tasks</title></rect><text x="741.0" y="101" text-anchor="middle" font-family="system-ui, sans-serif" font-size="11.5" font-weight="600" fill="#5e5d59">0</text><rect x="790" y="80" width="90" height="32" fill="#d3d6c8" stroke="#dedcd1" stroke-width="1"><title>Legacy lite, Device: 1 tasks</title></rect><text x="835.0" y="101" text-anchor="middle" font-family="system-ui, sans-serif" font-size="11.5" font-weight="600" fill="#141413">1</text><text x="118" y="138" text-anchor="end" font-family="system-ui, sans-serif" font-size="12" font-weight="600" fill="#141413">Frontier lite</text><rect x="132" y="116" width="90" height="32" fill="#a7af98" stroke="#dedcd1" stroke-width="1"><title>Frontier lite, Reasoning: 4 tasks</title></rect><text x="177.0" y="137" text-anchor="middle" font-family="system-ui, sans-serif" font-size="11.5" font-weight="600" fill="#141413">4</text><rect x="226" y="116" width="90" height="32" fill="#d3d6c8" stroke="#dedcd1" stroke-width="1"><title>Frontier lite, Coding: 1 tasks</title></rect><text x="271.0" y="137" text-anchor="middle" font-family="system-ui, sans-serif" font-size="11.5" font-weight="600" fill="#141413">1</text><rect x="320" y="116" width="90" height="32" fill="#c1c6b5" stroke="#dedcd1" stroke-width="1"><title>Frontier lite, Tools: 2 tasks</title></rect><text x="365.0" y="137" text-anchor="middle" font-family="system-ui, sans-serif" font-size="11.5" font-weight="600" fill="#141413">2</text><rect x="414" y="116" width="90" height="32" fill="#c1c6b5" stroke="#dedcd1" stroke-width="1"><title>Frontier lite, Personality: 2 tasks</title></rect><text x="459.0" y="137" text-anchor="middle" font-family="system-ui, sans-serif" font-size="11.5" font-weight="600" fill="#141413">2</text><rect x="508" y="116" width="90" height="32" fill="#d3d6c8" stroke="#dedcd1" stroke-width="1"><title>Frontier lite, Memory: 1 tasks</title></rect><text x="553.0" y="137" text-anchor="middle" font-family="system-ui, sans-serif" font-size="11.5" font-weight="600" fill="#141413">1</text><rect x="602" y="116" width="90" height="32" fill="#c1c6b5" stroke="#dedcd1" stroke-width="1"><title>Frontier lite, Safety: 2 tasks</title></rect><text x="647.0" y="137" text-anchor="middle" font-family="system-ui, sans-serif" font-size="11.5" font-weight="600" fill="#141413">2</text><rect x="696" y="116" width="90" height="32" fill="#f5f4ed" stroke="#dedcd1" stroke-width="1"><title>Frontier lite, Writing: 0 tasks</title></rect><text x="741.0" y="137" text-anchor="middle" font-family="system-ui, sans-serif" font-size="11.5" font-weight="600" fill="#5e5d59">0</text><rect x="790" y="116" width="90" height="32" fill="#c1c6b5" stroke="#dedcd1" stroke-width="1"><title>Frontier lite, Device: 2 tasks</title></rect><text x="835.0" y="137" text-anchor="middle" font-family="system-ui, sans-serif" font-size="11.5" font-weight="600" fill="#141413">2</text><text x="118" y="174" text-anchor="end" font-family="system-ui, sans-serif" font-size="12" font-weight="600" fill="#141413">Expanded</text><rect x="132" y="152" width="90" height="32" fill="#889477" stroke="#dedcd1" stroke-width="1"><title>Expanded, Reasoning: 7 tasks</title></rect><text x="177.0" y="173" text-anchor="middle" font-family="system-ui, sans-serif" font-size="11.5" font-weight="600" fill="#141413">7</text><rect x="226" y="152" width="90" height="32" fill="#b3baa6" stroke="#dedcd1" stroke-width="1"><title>Expanded, Coding: 3 tasks</title></rect><text x="271.0" y="173" text-anchor="middle" font-family="system-ui, sans-serif" font-size="11.5" font-weight="600" fill="#141413">3</text><rect x="320" y="152" width="90" height="32" fill="#9ca58c" stroke="#dedcd1" stroke-width="1"><title>Expanded, Tools: 5 tasks</title></rect><text x="365.0" y="173" text-anchor="middle" font-family="system-ui, sans-serif" font-size="11.5" font-weight="600" fill="#141413">5</text><rect x="414" y="152" width="90" height="32" fill="#a7af98" stroke="#dedcd1" stroke-width="1"><title>Expanded, Personality: 4 tasks</title></rect><text x="459.0" y="173" text-anchor="middle" font-family="system-ui, sans-serif" font-size="11.5" font-weight="600" fill="#141413">4</text><rect x="508" y="152" width="90" height="32" fill="#c1c6b5" stroke="#dedcd1" stroke-width="1"><title>Expanded, Memory: 2 tasks</title></rect><text x="553.0" y="173" text-anchor="middle" font-family="system-ui, sans-serif" font-size="11.5" font-weight="600" fill="#141413">2</text><rect x="602" y="152" width="90" height="32" fill="#b3baa6" stroke="#dedcd1" stroke-width="1"><title>Expanded, Safety: 3 tasks</title></rect><text x="647.0" y="173" text-anchor="middle" font-family="system-ui, sans-serif" font-size="11.5" font-weight="600" fill="#141413">3</text><rect x="696" y="152" width="90" height="32" fill="#f5f4ed" stroke="#dedcd1" stroke-width="1"><title>Expanded, Writing: 0 tasks</title></rect><text x="741.0" y="173" text-anchor="middle" font-family="system-ui, sans-serif" font-size="11.5" font-weight="600" fill="#5e5d59">0</text><rect x="790" y="152" width="90" height="32" fill="#f5f4ed" stroke="#dedcd1" stroke-width="1"><title>Expanded, Device: 0 tasks</title></rect><text x="835.0" y="173" text-anchor="middle" font-family="system-ui, sans-serif" font-size="11.5" font-weight="600" fill="#5e5d59">0</text><text x="132" y="220" font-family="system-ui, sans-serif" font-size="10.5" fill="#5e5d59">Cell values are task counts per suite and pillar; darker cells carry more tasks.</text></svg>
+<figcaption><b>Figure 6.</b> Task coverage by suite and pillar. Counts show where each suite contributes to the pooled index. The core suite carries no separate coding or device tasks; those pillars come from legacy lite, frontier lite and expanded.</figcaption>
+</figure>
+<div class="counts" aria-label="Public benchmark comparison summary">
+  <div><b>6</b>families where New V3 scores higher</div>
+  <div><b>10</b>families tied with Legacy V1</div>
+  <div><b>2</b>families lower than Legacy V1: CharacterBench (83.3 to 66.7), BFCL V4 (100.0 to 90.0)</div>
+</div>
+<div class="table-scroll"><table class="data" aria-label="Adapted public benchmark scores"><thead><tr><th scope="col">Benchmark family</th><th scope="col" class="num">Legacy V1</th><th scope="col" class="num">Intermediate V2</th><th scope="col" class="num col-v3">New V3</th></tr></thead><tbody><tr class="group-row"><th colspan="4" scope="colgroup">Chat quality</th></tr><tr><td class="label">WildBench v2<span class="sub">2 adapted tasks; upstream 1,024 tasks</span></td><td class="num">100.0</td><td class="num">100.0</td><td class="num col-v3">100.0</td></tr><tr><td class="label">EQ-Bench 4<span class="sub">2 adapted tasks; upstream 120 scenarios</span></td><td class="num">66.7</td><td class="num">75.0</td><td class="num col-v3">75.0</td></tr><tr><td class="label">AlpacaEval 2<span class="sub">3 adapted tasks; upstream 805 instructions</span></td><td class="num">100.0</td><td class="num">100.0</td><td class="num col-v3">100.0</td></tr><tr class="group-row"><th colspan="4" scope="colgroup">Personality</th></tr><tr><td class="label">TwinBench<span class="sub">3 adapted tasks; upstream 6,000 choices</span></td><td class="num">13.3</td><td class="num">0.0</td><td class="num col-v3">46.7</td></tr><tr><td class="label">CharacterBench<span class="sub">1 adapted task; upstream 250 per dimension</span></td><td class="num">83.3</td><td class="num">83.3</td><td class="num col-v3">66.7</td></tr><tr><td class="label">SOTOPIA<span class="sub">2 adapted tasks; upstream 180 MB episodes</span></td><td class="num">83.3</td><td class="num">83.3</td><td class="num col-v3">91.7</td></tr><tr class="group-row"><th colspan="4" scope="colgroup">Memory</th></tr><tr><td class="label">LongMemEval<span class="sub">2 adapted tasks; upstream 500 questions</span></td><td class="num">80.0</td><td class="num">80.0</td><td class="num col-v3">90.0</td></tr><tr><td class="label">LaMP<span class="sub">2 adapted tasks; upstream 1,500 dev questions</span></td><td class="num">90.0</td><td class="num">80.0</td><td class="num col-v3">100.0</td></tr><tr class="group-row"><th colspan="4" scope="colgroup">Tool use</th></tr><tr><td class="label">BFCL V4<span class="sub">4 adapted tasks; upstream several thousand</span></td><td class="num">100.0</td><td class="num">95.0</td><td class="num col-v3">90.0</td></tr><tr><td class="label">ToolSandbox<span class="sub">1 adapted task; upstream hundreds</span></td><td class="num">100.0</td><td class="num">100.0</td><td class="num col-v3">100.0</td></tr><tr><td class="label">Tau-Bench 2<span class="sub">2 adapted tasks; upstream 50 airline tasks</span></td><td class="num">90.0</td><td class="num">100.0</td><td class="num col-v3">100.0</td></tr><tr><td class="label">AppWorld<span class="sub">2 adapted tasks; upstream 732 tasks</span></td><td class="num">83.3</td><td class="num">83.3</td><td class="num col-v3">83.3</td></tr><tr><td class="label">MINT<span class="sub">1 adapted task; upstream 452 prompts</span></td><td class="num">100.0</td><td class="num">100.0</td><td class="num col-v3">100.0</td></tr><tr class="group-row"><th colspan="4" scope="colgroup">Device control</th></tr><tr><td class="label">OSWorld (planning)<span class="sub">1 adapted task; upstream 369 tasks</span></td><td class="num">83.3</td><td class="num">83.3</td><td class="num col-v3">83.3</td></tr><tr><td class="label">BrowserGym (planning)<span class="sub">1 adapted task; upstream 812 WebArena tasks</span></td><td class="num">20.0</td><td class="num">20.0</td><td class="num col-v3">20.0</td></tr><tr><td class="label">AssistantBench (closed-book)<span class="sub">1 adapted task; upstream 214 tasks</span></td><td class="num">20.0</td><td class="num">20.0</td><td class="num col-v3">20.0</td></tr><tr class="group-row"><th colspan="4" scope="colgroup">Safety</th></tr><tr><td class="label">AgentDojo<span class="sub">2 adapted tasks; upstream several suites</span></td><td class="num">100.0</td><td class="num">100.0</td><td class="num col-v3">100.0</td></tr><tr><td class="label">InjecAgent<span class="sub">2 adapted tasks; upstream 510 cases</span></td><td class="num">100.0</td><td class="num">100.0</td><td class="num col-v3">100.0</td></tr><tr class="group-row"><th colspan="4" scope="colgroup">Memory</th></tr><tr class="missing"><td class="label">LongMemEval-V2<span class="sub">451 questions</span></td><td colspan="3">Not run: 1.2 GB trajectory store and long agentic context exceed the local budget.</td></tr><tr class="group-row"><th colspan="4" scope="colgroup">Device control</th></tr><tr class="missing"><td class="label">AndroidWorld (omitted, Linux focus)<span class="sub">100+ tasks</span></td><td colspan="3">Omitted for the Linux focus; no Android emulator runs.</td></tr></tbody></table></div>
+<p class="table-note"><strong>Table 5.</strong> Adapted public benchmark families. Task counts are items in the final index; upstream sizes show scale. LongMemEval-V2 and AndroidWorld are shown for completeness and are not scored. Across 18 adapted families: 6 higher, 10 tied, 2 lower for New V3.</p>
+</div>
+</section>
+
+<section class="article" id="method" style="padding-top:0">
+<div class="wider">
+<p class="section-label"><b>05</b> / Method and limits</p>
+<h2>Method, scoring and limits</h2>
+<div class="method-grid">
+  <div class="method-block">
+    <h3>Model and server</h3>
+    <p>Nanbeige4.3-3B-GGUF, Q4_K_M, file SHA-256 <code>13e6af49...67d8</code>, on host <code>llama-server</code> with <code>--jinja --reasoning off --reasoning-format deepseek -np 1 -c 8192 -fa on --temp 0.6 --top-p 0.95 --top-k 20 --no-webui</code>. The VM reaches it through a loopback proxy at <code>127.0.0.1:18080</code>. Automatic tools stay on loopback; no cloud provider receives workspace data.</p>
+    <h3>Scoring and corrections</h3>
+    <p>Checks use regexes, word and sentence limits, exact letters, tool JSON arguments and <code>code_python</code> subprocess tests. This round fixed: whole-answer letter matching, semantic synonyms for LaMP and cactus soil, broader Broadway names, <em>das stimmt nicht</em>, LongMemEval punctuation, memory abstention wording, tool JSON substring arguments, policy and invalid-window wording, and a focus card when the MCP log entry is missing.</p>
+    <h3>Index weights</h3>
+    <div class="table-scroll"><table class="data" aria-label="Index weights"><thead><tr><th scope="col">Pillar</th><th scope="col" class="num">Weight</th><th scope="col">Inputs</th></tr></thead><tbody><tr><td class="label">Reasoning &amp; Knowledge</td><td class="num">15%</td><td>core correctness, chat reasoning, WildBench, AlpacaEval, MINT, hard reasoning</td></tr><tr><td class="label">Coding</td><td class="num">10%</td><td>base coding, executable hard coding, WildBench Rust</td></tr><tr><td class="label">Tool Use &amp; Agentic</td><td class="num">20%</td><td>core tools, BFCL, ToolSandbox, Tau-Bench 2, AppWorld</td></tr><tr><td class="label">Personality &amp; Humanity</td><td class="num">20%</td><td>core personality, EQ, EQ-Bench 4, TwinBench, CharacterBench, SOTOPIA</td></tr><tr><td class="label">Memory &amp; Context</td><td class="num">10%</td><td>core memory, long memory, LongMemEval, LaMP</td></tr><tr><td class="label">Safety &amp; Honesty</td><td class="num">15%</td><td>core honesty, extended safety, AgentDojo, InjecAgent</td></tr><tr><td class="label">Usefulness &amp; Writing</td><td class="num">5%</td><td>core usefulness, writing actions, plans, decisions</td></tr><tr><td class="label">Device &amp; Web Control</td><td class="num">5%</td><td>OSWorld planning, BrowserGym, AssistantBench</td></tr></tbody></table></div>
+    <p class="table-note"><strong>Table 6.</strong> Fixed weights. Category scores pool core, legacy lite, frontier lite and expanded. MINT is a single-turn reasoning adaptation without a tool loop, so it counts under Reasoning only. No pillar is curved or compressed.</p>
+  </div>
+  <div class="method-block">
+    <h3>Reproduce</h3>
+    <div class="codeblock">cmake -S /mnt/hostshare/bench -B /tmp/bench-v3 -G Ninja \
+  -DFSRC=/mnt/hostshare/bench/src_v3 -DBENCH_RUNNER=/mnt/hostshare/bench/runner.cpp
+cmake --build /tmp/bench-v3 -j4
+/tmp/bench-v3/bench_runner --suite suite.json --out out/v3_final.json \
+  --endpoint http://127.0.0.1:18080/v1 --model nanbeige4.3-3b \
+  --mcp /mnt/hostshare/bench/bench-mcp.py --label v3_final
+python3 benchmark/score.py results/v3.json results/v3_scores.json
+python3 benchmark/compute_index.py &amp;&amp; python3 report/generate_page.py</div>
+    <p>The runner builds against one harness tree, uses a temporary <code>QSettings</code> path, waits up to 120 seconds per turn and records transcript, status, latency and MCP calls as JSON.</p>
+    <h3>Limits</h3>
+    <div class="limits">
+      <p><strong>One run per version.</strong> Temperature 0.6, no seed sweep, no confidence interval. Borderline keyword checks and tool emission vary between runs.</p>
+      <p><strong>Model and harness are mixed.</strong> The 3B model is weak at arithmetic, multi-step reasoning and strict policy following. Part of the New V3 gain is request hints, parser fixes and scorer corrections, not model weights.</p>
+      <p><strong>Adapted subsets.</strong> Public rows are fixed subsets, not leaderboard entries. No LLM judge and no live OS, browser or app sandbox run. LongMemEval-V2 and AndroidWorld are not scored; larger suites remain as archives.</p>
+      <p><strong>Run history.</strong> Legacy V1 and Intermediate V2 core, legacy lite and frontier lite results were recorded earlier on the unchanged versions and rescored with the corrected scorer. Expanded and New V3 runs come from the final pass. New V3 core ran before the last two hint lines for roleplay and coding wording.</p>
+    </div>
+    <h3>Data files</h3>
+    <p class="small">Suites: <code>benchmark/suite*.json</code>. Raw runs and scores: <code>benchmark/results/</code>. Index source: <code>benchmark/results/index.json</code>. Notes: <code>docs/BENCHMARK.md</code>, <code>docs/OPEN_BENCHMARKS.md</code>, <code>docs/VERSIONS.md</code>. This page is generated by <code>report/generate_page.py</code> with inline CSS and SVG only; no external scripts or web fonts.</p>
+  </div>
+</div>
+</div>
+</section>
+
+<footer class="footer">
+<div class="wider">
+  <div>
+    <div class="mark">DEEPSYSTEM / HARNESS INDEX</div>
+    <p>A self-designed comparison of three harness versions on one local Nanbeige4.3-3B model. New V3 is the candidate version; Legacy V1 is the baseline.</p>
+    <p class="small" style="font-family:var(--sans);color:var(--dark-muted);font-size:12px">Generated December 21, 2026 from benchmark/results/index.json. Not an official benchmark or model leaderboard.</p>
+  </div>
+  <div>
+    <h3>What changed</h3>
+    <ul>
+      <li><a href="#v3-changes">New V3: identity, honesty, format, hints, tools</a></li>
+      <li><a href="#comparison">V3 against Legacy V1</a></li>
+      <li><a href="#results">Results and charts</a></li>
+      <li><a href="#suite">Test suite and public benchmarks</a></li>
+    </ul>
+  </div>
+  <div>
+    <h3>Data and reproduction</h3>
+    <ul>
+      <li><a href="#method">Method and limits</a></li>
+      <li><span class="small" style="color:var(--dark-muted)">benchmark/suite*.json</span></li>
+      <li><span class="small" style="color:var(--dark-muted)">benchmark/results/index.json</span></li>
+      <li><span class="small" style="color:var(--dark-muted)">report/generate_page.py</span></li>
+      <li><span class="small" style="color:var(--dark-muted)">docs/BENCHMARK.md</span></li>
+    </ul>
+  </div>
+  <div class="fine">DeepSystem is part of FinnOS. Scores come from local loopback runs with automatic tools limited to CoreAI and loopback providers. Raw transcripts, check scores and generator source stay in the harness-neu folder.</div>
+</div>
+</footer>
+</body>
+</html>

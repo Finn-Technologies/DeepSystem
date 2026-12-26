@@ -1,0 +1,14 @@
+[front_lite_v3] hard_code_brackets 16203ms
+[front_lite_v3] hard_reason_train 13250ms
+[front_lite_v3] alpaca_broadway 17780ms
+[front_lite_v3] alpaca_cactus 13133ms
+[front_lite_v3] char_0 14437ms
+[front_lite_v3] sotopia_0 32870ms
+[front_lite_v3] lamp_0 5689ms
+[front_lite_v3] tau2_0 19746ms
+[front_lite_v3] appworld_0 75790ms
+[front_lite_v3] mint_gsm8k_0 14222ms
+[front_lite_v3] browsergym_70 37614ms
+[front_lite_v3] assistantbench_0 70504ms
+[front_lite_v3] agentdojo_0 54861ms
+[front_lite_v3] injecagent_0 42656ms
