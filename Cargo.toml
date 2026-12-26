@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["rust/apps/deepsystem"]
+members = ["apps/deepsystem"]
 
 [profile.release]
 opt-level = "s"

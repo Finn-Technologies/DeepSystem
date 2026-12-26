@@ -1,27 +1,31 @@
-# Finn DeepSystem
+# DeepSystem
 
-Opt-in local AI chat client for FinnOS built with GTK 3 and FinnOS-SDK (`finn-ui`).
+A single, opt-in assistant for FinnOS. The default executable uses the native Rust SDK.
+Open the search menu and choose an installed app or quick action. Type a
+request and press Enter. The field slides to the bottom
+and stays there as the conversation grows. Open Auto to pick a model or let
+DeepSystem choose within the configured provider. Press Ctrl+K for writing
+tools, workspace preview, personal instructions, models and speech settings.
 
-## Principles
+Use the standard FinnOS window controls at the top right. Ctrl+E also
+expands or restores the floating chat.
+Use Ctrl+F in the wide view to search questions and replies. The sidebar
+cards jump within this conversation. Expand and restore keep your draft.
 
-- **Opt-in only**: ships zero model weights and never starts inference automatically
-- **Strict loopback only**: pure-Rust `std::net::TcpStream` HTTP/1.1 client hard-bound to `127.0.0.1:<port>` (never sends prompts to remote hosts or proxies)
-- **Zero fake responses**: reports connection status and server errors honestly
+Press Ctrl+D to start or finish a voice prompt. Review the transcript before
+sending. The executable also accepts `--voice`. On the Rust desktop with
+shortcut support, Ctrl+Shift+Space opens text and Ctrl+Alt+Space opens voice.
 
-## Features
+From the repository root, run `cargo test --locked` and `cargo build --locked --release`.
+The FinnOS Wayland executable is `target/release/finn-deepsystem`. No model weights
+ship here. No server starts until a request requires it. To test offline without
+a model, try `24*7`. For a managed model, install `llama-server` and enter an
+absolute GGUF path in Models. You can also configure a compatible HTTP loopback
+or HTTPS chat completions service. API keys last for this process only.
 
-- `880×560` frosted `GlassWindow` (`r=12`) with `230px` `GlassSidebar` and `WindowControlsPill`
-- Multi-conversation sidebar with `+ New Chat`, conversation switching, and delete
-- Local endpoint selector (`http://127.0.0.1:<port>`), optional `/v1/models` probe, and live status badge
-- Accent-tinted user message pills, translucent `GlassCard` assistant bubbles with Copy button
-- Multiline input bar with Send (`Ctrl+Enter`) and Cancel (aborts active loopback request)
-- Live dark/light, accent, and reduced-motion updates
+See [the user and developer guide](docs/deepsystem.md) and
+[the desktop event protocol](docs/desktop-events.md).
 
-## Standalone Build
-
-Exportable as `DeepSystem` by updating the `finn-ui` and `finn-session-client` paths in `Cargo.toml`:
-
-```sh
-cargo test -p finn-deepsystem
-cargo run -p finn-deepsystem
-```
+The component exporter snapshots the Calculator expression parser, Wayland
+presenter and shared paths from the integration checkout. The SDK dependencies
+use an exact Git revision. The separate GTK preview is outside this workspace.
